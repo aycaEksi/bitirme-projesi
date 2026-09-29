@@ -14,6 +14,8 @@ public class Player : MonoBehaviour
     [Header("Player Stats")]
     public int health = 100;
     private SpriteRenderer spriteRenderer;
+    private Animator animator;
+    private bool canTakeDamage = true;
 
     [Header("Movement")]    
     public float moveSpeed = 5f;
@@ -39,17 +41,58 @@ public class Player : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        animator = GetComponent<Animator>();
     }
 
     void Update()
     {
         rb.linearVelocity = new Vector2(horizontalMovement * moveSpeed, rb.linearVelocityY);
         healthImage.fillAmount = health / 100f;
+
+        if (transform.position.y < -10f)
+        {
+            Die();
+        }
+        if (horizontalMovement > 0)
+        {
+            spriteRenderer.flipX = false;
+        }
+        else if (horizontalMovement < 0)
+        {
+            spriteRenderer.flipX = true;
+        }
+        SetAnimation(horizontalMovement);
     }
 
     private void FixedUpdate()
     {
         isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+    }
+
+    private void SetAnimation(float horizontalMovement)
+    {
+        if (isGrounded)
+        {
+            if (horizontalMovement == 0)
+            {
+                animator.Play("player_idle");
+            }
+            else 
+            {
+                animator.Play("player_idle");
+            }
+        }
+        else
+        {
+            if(rb.linearVelocityY > 0)
+            {
+                animator.Play("player_jump");
+            }
+            else
+            {
+                animator.Play("player_fall");
+            }
+        }
     }
 
     public void Move(InputAction.CallbackContext context)
@@ -71,9 +114,11 @@ public class Player : MonoBehaviour
 {
     Damage damage = collision.gameObject.GetComponent<Damage>();
 
-    if (damage != null)
+    if (damage != null && canTakeDamage)
     {
         health -= damage.damageAmount;
+        Debug.Log("COLLISION: " + collision.gameObject.name);
+        Debug.Log("Player Health: " + health);
 
         rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
         StartCoroutine(BlinkRed());
@@ -83,6 +128,14 @@ public class Player : MonoBehaviour
             Die();
         }
     }
+}
+private IEnumerator DamageCooldown()
+{
+    canTakeDamage = false;
+
+    yield return new WaitForSeconds(1f);
+
+    canTakeDamage = true;
 }
 
     private IEnumerator BlinkRed()
@@ -94,6 +147,6 @@ public class Player : MonoBehaviour
 
     private void Die()
     {
-        UnityEngine.SceneManagement.SceneManager.LoadScene("FirstScene");
+        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
     }
 }
