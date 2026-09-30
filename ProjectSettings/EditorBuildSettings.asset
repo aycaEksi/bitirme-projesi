@@ -15,5 +15,7 @@ EditorBuildSettings:
     path: Assets/Scenes/Main Menu.unity
     guid: f88a960503773d145b80b0fbbd9c7a37
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 7d746b35946c4c343bde8fbe0bf27dd0, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+    com.unity.localization.settings: {fileID: 11400000, guid: 89e8c39a1736f8a43a953e2e3ab9e898, type: 2}
   m_UseUCBPForAssetBundles: 0

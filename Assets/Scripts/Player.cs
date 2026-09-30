@@ -9,7 +9,9 @@ using System.Collections;
 
 public class Player : MonoBehaviour
 {
+    [Header("Components")]
     public Rigidbody2D rb;
+    private CapsuleCollider2D cc;
 
     [Header("Player Stats")]
     public int health = 100;
@@ -17,13 +19,14 @@ public class Player : MonoBehaviour
     private Animator animator;
     private bool canTakeDamage = true;
 
-    [Header("Movement")]    
+    [Header("Movement")]
     public float moveSpeed = 5f;
     float horizontalMovement;
-    
+
     [Header("Jump")]
     public float jumpPower = 7f;
     float verticalMovement;
+    private bool isJumping;
 
     [Header("Ground Check")]
     public Transform groundCheck;
@@ -37,11 +40,17 @@ public class Player : MonoBehaviour
     [Header("UI")]
     public Image healthImage;
 
+    [Header("Variables")]
+    private Vector2 colliderSize;
+    [SerializeField] private float slopeCheckDistance;
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        cc = GetComponent<CapsuleCollider2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         animator = GetComponent<Animator>();
+        colliderSize = cc.size;
     }
 
     void Update()
@@ -67,6 +76,10 @@ public class Player : MonoBehaviour
     private void FixedUpdate()
     {
         isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        if (rb.linearVelocityY < 0)
+        {
+            isJumping = false;
+        }
     }
 
     private void SetAnimation(float horizontalMovement)
@@ -77,14 +90,14 @@ public class Player : MonoBehaviour
             {
                 animator.Play("player_idle");
             }
-            else 
+            else
             {
-                animator.Play("player_idle");
+                animator.Play("player_run");
             }
         }
         else
         {
-            if(rb.linearVelocityY > 0)
+            if (rb.linearVelocityY > 0)
             {
                 animator.Play("player_jump");
             }
@@ -102,48 +115,49 @@ public class Player : MonoBehaviour
 
     public void Jump(InputAction.CallbackContext context)
     {
-    if(context.performed && isGrounded)
-    {
-       rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
-       Debug.Log(rb.position);
-    }
-    
+        if (context.performed && isGrounded)
+        {
+            isJumping = true;
+            rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
+            Debug.Log(rb.position);
+        }
+
 
     }
     private void OnCollisionEnter2D(Collision2D collision)
-{
-    Damage damage = collision.gameObject.GetComponent<Damage>();
-
-    if (damage != null && canTakeDamage)
     {
-        health -= damage.damageAmount;
-        Debug.Log("COLLISION: " + collision.gameObject.name);
-        Debug.Log("Player Health: " + health);
+        Damage damage = collision.gameObject.GetComponent<Damage>();
 
-        rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
-        StartCoroutine(BlinkRed());
-
-        if (health <= 0)
+        if (damage != null && canTakeDamage)
         {
-            Die();
+            health -= damage.damageAmount;
+            Debug.Log("COLLISION: " + collision.gameObject.name);
+            Debug.Log("Player Health: " + health);
+
+            rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
+            StartCoroutine(BlinkRed());
+
+            if (health <= 0)
+            {
+                Die();
+            }
         }
     }
-}
-private IEnumerator DamageCooldown()
-{
-    canTakeDamage = false;
+    private IEnumerator DamageCooldown()
+    {
+        canTakeDamage = false;
 
-    yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(1f);
 
-    canTakeDamage = true;
-}
+        canTakeDamage = true;
+    }
 
     private IEnumerator BlinkRed()
-        {
-            spriteRenderer.color = Color.red;
-            yield return new WaitForSeconds(0.1f);
-            spriteRenderer.color = Color.white;
-        }
+    {
+        spriteRenderer.color = Color.red;
+        yield return new WaitForSeconds(0.1f);
+        spriteRenderer.color = Color.white;
+    }
 
     private void Die()
     {
