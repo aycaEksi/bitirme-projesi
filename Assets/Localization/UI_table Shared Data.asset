@@ -31,6 +31,14 @@ MonoBehaviour:
     m_Key: resume
     m_Metadata:
       m_Items: []
+  - m_Id: 1538837368008704
+    m_Key: episodes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1540306620116992
+    m_Key: quit
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
