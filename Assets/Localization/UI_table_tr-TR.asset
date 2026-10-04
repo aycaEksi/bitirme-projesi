@@ -34,6 +34,14 @@ MonoBehaviour:
     m_Localized: DEVAM ET
     m_Metadata:
       m_Items: []
+  - m_Id: 1538837368008704
+    m_Localized: "B\xD6LUMLER"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1540306620116992
+    m_Localized: "\xC7IKI\u015E"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
