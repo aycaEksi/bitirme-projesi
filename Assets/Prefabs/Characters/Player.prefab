@@ -47,6 +47,7 @@ GameObject:
   - component: {fileID: 4270218441932112851}
   - component: {fileID: 3076660490503823444}
   - component: {fileID: 7165999119857555613}
+  - component: {fileID: 3779375858842768437}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -351,3 +352,19 @@ CapsuleCollider2D:
   m_Offset: {x: 0.05056286, y: -0.35779738}
   m_Size: {x: 1.1906552, y: 1.1906552}
   m_Direction: 0
+--- !u!114 &3779375858842768437
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8217959565776234961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0511de94d506e0d43be76388700bf566, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerDialogueInteraction
+  interactionRange: 1.5
+  npcLayer:
+    serializedVersion: 2
+    m_Bits: 128
