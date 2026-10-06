@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Localization-Assets-Shared
   m_GUID: 200684f43493b2c45ac1c17cd797f1f8
   m_SerializeEntries:
+  - m_GUID: 3072eddbe66923841a04ad58ed14e4c9
+    m_Address: Assets/Localization/npcTest Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9734071cddaa4ad40bb2ec319d3b02e9
     m_Address: Assets/Localization/lokal Shared Data.asset
     m_ReadOnly: 1
