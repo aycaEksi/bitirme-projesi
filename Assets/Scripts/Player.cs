@@ -120,8 +120,11 @@ public class Player : MonoBehaviour
             isJumping = true;
             rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
             Debug.Log(rb.position);
+            Debug.Log("JUMP CALLBACK ÇALIŞTI");
+            FindFirstObjectByType<PlayerDataCollector>()
+    ?.RegisterJump();
         }
-
+        
 
     }
     private void OnCollisionEnter2D(Collision2D collision)
@@ -131,6 +134,8 @@ public class Player : MonoBehaviour
         if (damage != null && canTakeDamage)
         {
             health -= damage.damageAmount;
+            FindFirstObjectByType<PlayerDataCollector>()
+    ?.RegisterDamage();
             Debug.Log("COLLISION: " + collision.gameObject.name);
             Debug.Log("Player Health: " + health);
 
@@ -161,6 +166,9 @@ public class Player : MonoBehaviour
 
     private void Die()
     {
+        FindFirstObjectByType<PlayerDataCollector>()
+    ?.RegisterDeath();
         UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+        
     }
 }
