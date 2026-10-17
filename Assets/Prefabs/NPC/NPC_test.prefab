@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5185042119500029506}
   - component: {fileID: 655124404600497391}
   - component: {fileID: 3112131987399673447}
+  - component: {fileID: 4280469807024633669}
   m_Layer: 7
   m_Name: NPC_test
   m_TagString: Untagged
@@ -124,7 +125,7 @@ BoxCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -153,6 +154,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCDialogue
   dialogue: {fileID: 11400000, guid: 6c7eea14e7c8f2d419b3df9b59d02848, type: 2}
+--- !u!95 &4280469807024633669
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2599115129727190853}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 481eb7699b4cd9647993c6a85fa43c81, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &8210713242265129852
 GameObject:
   m_ObjectHideFlags: 0
