@@ -56,7 +56,7 @@ public class Player : MonoBehaviour
     void Update()
     {
         rb.linearVelocity = new Vector2(horizontalMovement * moveSpeed, rb.linearVelocityY);
-        healthImage.fillAmount = health / 100f;
+        
 
         if (transform.position.y < -10f)
         {
@@ -71,6 +71,7 @@ public class Player : MonoBehaviour
             spriteRenderer.flipX = true;
         }
         SetAnimation(horizontalMovement);
+        healthImage.fillAmount = health / 100f;
     }
 
     private void FixedUpdate()
