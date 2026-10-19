@@ -26,6 +26,10 @@ MonoBehaviour:
     m_Localized: "E - K\u0131r"
     m_Metadata:
       m_Items: []
+  - m_Id: 673617640681472
+    m_Localized: "E - Sonland\u0131r"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
