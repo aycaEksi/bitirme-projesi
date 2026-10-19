@@ -80,7 +80,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: -1
   m_MaskInteraction: 0
   m_Sprite: {fileID: -8390701871167305988, guid: 6c249e75c1a9c984e96970270da55ca2, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -185,6 +185,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StatueInteraction
   statueRenderer: {fileID: 7876668917520566262}
   brokenSprite: {fileID: 3968102059956920382, guid: 5c14980960e10b741885cc42d498b0ab, type: 3}
-  statueId: statue_01
   interactionPrompt: {fileID: 0}
   moralDelta: -0.5

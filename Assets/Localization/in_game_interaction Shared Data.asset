@@ -23,6 +23,10 @@ MonoBehaviour:
     m_Key: e_break
     m_Metadata:
       m_Items: []
+  - m_Id: 673617640681472
+    m_Key: e_close
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

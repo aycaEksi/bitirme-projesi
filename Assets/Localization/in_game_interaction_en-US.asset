@@ -26,6 +26,10 @@ MonoBehaviour:
     m_Localized: E - Break
     m_Metadata:
       m_Items: []
+  - m_Id: 673617640681472
+    m_Localized: 'E - End '
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
