@@ -19,6 +19,10 @@ MonoBehaviour:
     m_Key: e_talk
     m_Metadata:
       m_Items: []
+  - m_Id: 568507619078144
+    m_Key: e_break
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
