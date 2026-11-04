@@ -227,7 +227,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ad1723aa19f0c642a19555d634c6a58, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Damage
-  damageAmount: 20
+  damageAmount: 10
+  damageSource: {fileID: 8584566772412191487}
+  knockbackUp: 1
+  knockbackForce: 10
 --- !u!1 &6544907904518290401
 GameObject:
   m_ObjectHideFlags: 0
