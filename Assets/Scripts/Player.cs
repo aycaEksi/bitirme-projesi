@@ -22,6 +22,7 @@ public class Player : MonoBehaviour
     [Header("Movement")]
     public float moveSpeed = 5f;
     float horizontalMovement;
+    private bool isKnockedBack;
 
     [Header("Jump")]
     public float jumpPower = 7f;
@@ -55,31 +56,40 @@ public class Player : MonoBehaviour
 
     void Update()
     {
-        rb.linearVelocity = new Vector2(horizontalMovement * moveSpeed, rb.linearVelocityY);
-        
-
         if (transform.position.y < -10f)
         {
             Die();
         }
+
         if (horizontalMovement > 0)
-        {
             spriteRenderer.flipX = false;
-        }
         else if (horizontalMovement < 0)
-        {
             spriteRenderer.flipX = true;
-        }
+
         SetAnimation(horizontalMovement);
         healthImage.fillAmount = health / 100f;
     }
 
     private void FixedUpdate()
     {
-        isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        isGrounded = Physics2D.OverlapCircle(
+            groundCheck.position,
+            groundCheckRadius,
+            groundLayer
+        );
+
         if (rb.linearVelocityY < 0)
         {
             isJumping = false;
+        }
+
+        // Knockback sırasında normal hareketi uygulama
+        if (!isKnockedBack)
+        {
+            rb.linearVelocity = new Vector2(
+                horizontalMovement * moveSpeed,
+                rb.linearVelocityY
+            );
         }
     }
 
@@ -114,40 +124,104 @@ public class Player : MonoBehaviour
         horizontalMovement = context.ReadValue<Vector2>().x;
     }
 
+
     public void Jump(InputAction.CallbackContext context)
     {
         if (context.performed && isGrounded)
         {
             isJumping = true;
+
             rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
+
             Debug.Log(rb.position);
             Debug.Log("JUMP CALLBACK ÇALIŞTI");
-            FindFirstObjectByType<PlayerDataCollector>()
-    ?.RegisterJump();
-        }
-        
 
+            PlayerDataCollector.Instance?.RegisterJump();
+        }
     }
+
     private void OnCollisionEnter2D(Collision2D collision)
     {
         Damage damage = collision.gameObject.GetComponent<Damage>();
 
-        if (damage != null && canTakeDamage)
+        if (damage != null)
+            TakeDamage(damage);
+    }
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        Damage damage = collision.GetComponent<Damage>();
+
+        if (damage != null)
+            TakeDamage(damage);
+    }
+    private void TakeDamage(Damage damage)
+    {
+        if (!canTakeDamage)
+            return;
+
+        canTakeDamage = false;
+
+        health -= damage.damageAmount;
+
+        FindFirstObjectByType<PlayerDataCollector>()
+            ?.RegisterDamage(damage.damageAmount);
+
+        Debug.Log("PLAYER DAMAGED: " + damage.name);
+        Debug.Log("Player Health: " + health);
+
+        isKnockedBack = true;
+
+        if (damage.knockbackUp)
         {
-            health -= damage.damageAmount;
-            FindFirstObjectByType<PlayerDataCollector>()
-    ?.RegisterDamage();
-            Debug.Log("COLLISION: " + collision.gameObject.name);
-            Debug.Log("Player Health: " + health);
+            rb.linearVelocity = new Vector2(
+                rb.linearVelocity.x,
+                0f
+            );
 
-            rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
-            StartCoroutine(BlinkRed());
-
-            if (health <= 0)
-            {
-                Die();
-            }
+            rb.AddForce(
+                Vector2.up * damage.knockbackForce,
+                ForceMode2D.Impulse
+            );
         }
+        else
+        {
+            Transform source = damage.damageSource != null
+                ? damage.damageSource
+                : damage.transform;
+
+            float direction = Mathf.Sign(
+                transform.position.x - source.position.x
+            );
+
+            if (direction == 0)
+                direction = 1f;
+
+            rb.linearVelocity = new Vector2(
+                0f,
+                rb.linearVelocity.y
+            );
+
+            rb.AddForce(
+                new Vector2(direction, 0.35f) * damage.knockbackForce,
+                ForceMode2D.Impulse
+            );
+        }
+
+        StartCoroutine(KnockbackDuration());
+        StartCoroutine(DamageCooldown());
+        StartCoroutine(BlinkRed());
+
+        if (health <= 0)
+        {
+            Die();
+        }
+    }
+    private IEnumerator KnockbackDuration()
+    {
+        yield return new WaitForSeconds(0.25f);
+
+        isKnockedBack = false;
     }
     private IEnumerator DamageCooldown()
     {
@@ -165,11 +239,14 @@ public class Player : MonoBehaviour
         spriteRenderer.color = Color.white;
     }
 
+
     private void Die()
     {
-        FindFirstObjectByType<PlayerDataCollector>()
-    ?.RegisterDeath();
-        UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
-        
+        PlayerDataCollector.Instance?.RegisterDeath();
+
+        UnityEngine.SceneManagement.SceneManager.LoadScene(
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+        );
     }
+
 }

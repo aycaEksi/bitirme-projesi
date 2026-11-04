@@ -3,16 +3,9 @@ using UnityEngine;
 public class Damage : MonoBehaviour
 {
     public int damageAmount = 10;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    public Transform damageSource;
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
-
+    [Header("Knockback")]
+    public bool knockbackUp = false;
+    public float knockbackForce = 5f;
 }
