@@ -35,6 +35,12 @@ public class Player : MonoBehaviour
     public LayerMask groundLayer;
     private bool isGrounded;
 
+    [Header("Shooting")]
+    public GameObject arrowPrefab;
+    public float arrowRate;
+
+    private float arrowTimer;
+
     [Header("Coins")]
     public int coins;
 
@@ -68,6 +74,11 @@ public class Player : MonoBehaviour
 
         SetAnimation(horizontalMovement);
         healthImage.fillAmount = health / 100f;
+        //HandleArrowShooting();
+        if (arrowTimer > 0)
+{
+    arrowTimer -= Time.deltaTime;
+}
     }
 
     private void FixedUpdate()
@@ -136,7 +147,7 @@ public class Player : MonoBehaviour
             Debug.Log(rb.position);
             Debug.Log("JUMP CALLBACK ÇALIŞTI");
 
-            PlayerDataCollector.Instance?.RegisterJump();
+           // PlayerDataCollector.Instance?.RegisterJump();
         }
     }
 
@@ -164,11 +175,10 @@ public class Player : MonoBehaviour
 
         health -= damage.damageAmount;
 
-        FindFirstObjectByType<PlayerDataCollector>()
-            ?.RegisterDamage(damage.damageAmount);
+        PlayerDataCollector.Instance?.RegisterDamage(damage.damageAmount);
 
         Debug.Log("PLAYER DAMAGED: " + damage.name);
-        Debug.Log("Player Health: " + health);
+        Debug.Log("Player Health: " + health.ToString());
 
         isKnockedBack = true;
 
@@ -249,4 +259,29 @@ public class Player : MonoBehaviour
         );
     }
 
+    public void HandleArrowShooting(InputAction.CallbackContext context)
+    {
+        
+        if(context.performed && arrowTimer <= 0f)
+        {
+            ShootArrow();
+            PlayerDataCollector.Instance?.RegisterShotFired();
+            arrowTimer = arrowRate;
+        }
+    }
+
+    private void ShootArrow()
+    {
+        GameObject arrow = Instantiate(arrowPrefab, transform.position, Quaternion.identity);
+        Arrow arrowScript = arrow.GetComponent<Arrow>();
+        if (spriteRenderer.flipX)
+        {
+            arrowScript.SetDirection(Vector2.left);
+        }
+        else
+        {
+            arrowScript.SetDirection(Vector2.right);
+        }
+        
+    }
 }

@@ -29,14 +29,26 @@ public class PlayerDataCollector : MonoBehaviour
     private float totalDamageTaken;
     private int enemyKills;
     private int jumps;
+    private int shotsFired;
+    private int shotsHit;
+    private float totalDamageDealt;
+
+    // Oturum bazlı veriler
+    private int sessionDeaths;
+    private int sessionDamageEvents;
+    private float sessionDamageTaken;
+    private int sessionEnemyKills;
+    private int sessionJumps;
+    private int sessionShotsFired;
+    private int sessionShotsHit;
+    private float sessionDamageDealt;
 
     private StreamWriter writer;
-
     private bool levelCompleted;
+    private bool sessionFinalized;
 
     private void Awake()
     {
-        // Tek Collector kontrolü
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -44,7 +56,6 @@ public class PlayerDataCollector : MonoBehaviour
         }
 
         Instance = this;
-
         DontDestroyOnLoad(gameObject);
 
         SceneManager.sceneLoaded += OnSceneLoaded;
@@ -57,12 +68,12 @@ public class PlayerDataCollector : MonoBehaviour
         sessionStartTime = Time.time;
         levelStartTime = Time.time;
         nextSampleTime = Time.time + sampleInterval;
+
         currentLevelName = SceneManager.GetActiveScene().name;
 
-        // Yeni CSV dosyası
         filePath = Path.Combine(
             Application.persistentDataPath,
-            "player_data_v2.csv"
+            "player_data_v3.csv"
         );
 
         bool fileExists = File.Exists(filePath);
@@ -70,7 +81,6 @@ public class PlayerDataCollector : MonoBehaviour
         writer = new StreamWriter(filePath, true);
         writer.AutoFlush = true;
 
-        // Başlık
         if (!fileExists || new FileInfo(filePath).Length == 0)
         {
             writer.WriteLine(
@@ -78,7 +88,8 @@ public class PlayerDataCollector : MonoBehaviour
                 "elapsed_seconds,session_elapsed_seconds," +
                 "player_x,player_y,velocity_x,velocity_y," +
                 "deaths,damage_events,total_damage_taken," +
-                "enemy_kills,jumps"
+                "enemy_kills,jumps,shots_fired,shots_hit," +
+                "total_damage_dealt"
             );
         }
 
@@ -98,25 +109,30 @@ public class PlayerDataCollector : MonoBehaviour
         CollectSample();
     }
 
-    // Yeni sahne yüklendiğinde
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-{
-    FindPlayer();
-
-    // Gerçekten farklı bir bölüme geçildiyse süreyi sıfırla.
-    if (scene.name != currentLevelName)
     {
-        currentLevelName = scene.name;
-        levelStartTime = Time.time;
+        if (scene.name != currentLevelName)
+        {
+            // Önceki bölümün verilerini kaydet.
+            if (!levelCompleted)
+            {
+                SaveLevelSummary(currentLevelName);
+            }
+
+            currentLevelName = scene.name;
+            levelStartTime = Time.time;
+
+            ResetLevelStats();
+            levelCompleted = false;
+        }
+
+        nextSampleTime = Time.time + sampleInterval;
+
+        FindPlayer();
+
+        Debug.Log("Yeni sahne: " + scene.name);
     }
 
-    nextSampleTime = Time.time + sampleInterval;
-    levelCompleted = false;
-
-    Debug.Log("Yeni sahne yüklendi: " + scene.name);
-}
-
-    // Player referansını bul
     private void FindPlayer()
     {
         GameObject player = GameObject.FindGameObjectWithTag("Player");
@@ -124,18 +140,14 @@ public class PlayerDataCollector : MonoBehaviour
         if (player != null)
         {
             playerRb = player.GetComponent<Rigidbody2D>();
-
-            Debug.Log("Player referansı bulundu.");
         }
         else
         {
             playerRb = null;
-
-            Debug.LogWarning("Bu sahnede Player bulunamadı.");
+            Debug.LogWarning("Player bulunamadı!");
         }
     }
 
-    // Her saniye örnek veri kaydet
     private void CollectSample()
     {
         if (writer == null || playerRb == null)
@@ -146,6 +158,8 @@ public class PlayerDataCollector : MonoBehaviour
 
         WriteRecord(
             "sample",
+            currentLevelName,
+            Time.time - levelStartTime,
             position.x,
             position.y,
             velocity.x,
@@ -154,9 +168,10 @@ public class PlayerDataCollector : MonoBehaviour
         );
     }
 
-    // CSV kaydı oluştur
     private void WriteRecord(
         string recordType,
+        string sceneName,
+        float elapsed,
         float playerX,
         float playerY,
         float velocityX,
@@ -166,18 +181,13 @@ public class PlayerDataCollector : MonoBehaviour
         if (writer == null)
             return;
 
-        string sceneName = SceneManager.GetActiveScene().name;
-
         string line = string.Join(",", new string[]
         {
             recordType,
             sessionId,
-            DateTime.UtcNow.ToString(
-                "o",
-                CultureInfo.InvariantCulture
-            ),
+            DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
             sceneName,
-            F(Time.time - levelStartTime),
+            F(elapsed),
             F(Time.time - sessionStartTime),
 
             hasPlayerData ? F(playerX) : "",
@@ -189,7 +199,10 @@ public class PlayerDataCollector : MonoBehaviour
             damageEvents.ToString(),
             F(totalDamageTaken),
             enemyKills.ToString(),
-            jumps.ToString()
+            jumps.ToString(),
+            shotsFired.ToString(),
+            shotsHit.ToString(),
+            F(totalDamageDealt)
         });
 
         writer.WriteLine(line);
@@ -197,10 +210,7 @@ public class PlayerDataCollector : MonoBehaviour
 
     private string F(float value)
     {
-        return value.ToString(
-            "F3",
-            CultureInfo.InvariantCulture
-        );
+        return value.ToString("F3", CultureInfo.InvariantCulture);
     }
 
     // Oyuncu hasar aldığında
@@ -208,57 +218,134 @@ public class PlayerDataCollector : MonoBehaviour
     {
         damageEvents++;
         totalDamageTaken += amount;
+
+        sessionDamageEvents++;
+        sessionDamageTaken += amount;
     }
 
     // Oyuncu öldüğünde
     public void RegisterDeath()
     {
         deaths++;
+        sessionDeaths++;
     }
 
     // Düşman öldürüldüğünde
     public void RegisterEnemyKill()
     {
         enemyKills++;
+        sessionEnemyKills++;
     }
 
     // Oyuncu zıpladığında
-    public void RegisterJump()
+    /* public void RegisterJump()
     {
         jumps++;
+        sessionJumps++;
+    } */
+
+    // Ok atıldığında
+    public void RegisterShotFired()
+    {
+        shotsFired++;
+        sessionShotsFired++;
     }
 
-    // Bölüm tamamlandığında
-    public void CompleteLevel()
+    // Ok düşmana isabet ettiğinde
+    public void RegisterShotHit()
+    {
+        shotsHit++;
+        sessionShotsHit++;
+    }
+
+    // Düşmana hasar verildiğinde
+    public void RegisterEnemyDamage(float amount)
+    {
+        totalDamageDealt += amount;
+        sessionDamageDealt += amount;
+    }
+
+    private void SaveLevelSummary(string sceneName)
     {
         if (writer == null || levelCompleted)
             return;
 
         levelCompleted = true;
 
-        // Bölüm sonu özeti
         WriteRecord(
             "level_summary",
-            0,
-            0,
-            0,
-            0,
+            sceneName,
+            Time.time - levelStartTime,
+            0, 0, 0, 0,
             false
         );
 
         writer.Flush();
 
-        Debug.Log(
-            SceneManager.GetActiveScene().name +
-            " bölüm verileri kaydedildi."
-        );
+        Debug.Log(sceneName + " bölüm özeti kaydedildi.");
+    }
 
-        // Bölüm sayaçlarını sıfırla
+    public void CompleteLevel()
+    {
+        SaveLevelSummary(currentLevelName);
+    }
+
+    private void ResetLevelStats()
+    {
         deaths = 0;
         damageEvents = 0;
         totalDamageTaken = 0;
         enemyKills = 0;
         jumps = 0;
+        shotsFired = 0;
+        shotsHit = 0;
+        totalDamageDealt = 0;
+    }
+
+    private void SaveSessionSummary()
+    {
+        if (sessionFinalized || writer == null)
+            return;
+
+        sessionFinalized = true;
+
+        // Oturum özeti için oturum sayaçlarını geçici olarak yaz.
+        int oldDeaths = deaths;
+        int oldDamageEvents = damageEvents;
+        float oldDamageTaken = totalDamageTaken;
+        int oldKills = enemyKills;
+        int oldJumps = jumps;
+        int oldShotsFired = shotsFired;
+        int oldShotsHit = shotsHit;
+        float oldDamageDealt = totalDamageDealt;
+
+        deaths = sessionDeaths;
+        damageEvents = sessionDamageEvents;
+        totalDamageTaken = sessionDamageTaken;
+        enemyKills = sessionEnemyKills;
+        jumps = sessionJumps;
+        shotsFired = sessionShotsFired;
+        shotsHit = sessionShotsHit;
+        totalDamageDealt = sessionDamageDealt;
+
+        WriteRecord(
+            "session_summary",
+            currentLevelName,
+            Time.time - sessionStartTime,
+            0, 0, 0, 0,
+            false
+        );
+
+        deaths = oldDeaths;
+        damageEvents = oldDamageEvents;
+        totalDamageTaken = oldDamageTaken;
+        enemyKills = oldKills;
+        jumps = oldJumps;
+        shotsFired = oldShotsFired;
+        shotsHit = oldShotsHit;
+        totalDamageDealt = oldDamageDealt;
+
+        writer.Flush();
     }
 
     private void OnDestroy()
@@ -269,12 +356,12 @@ public class PlayerDataCollector : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
 
         CloseWriter();
-
         Instance = null;
     }
 
     private void OnApplicationQuit()
     {
+        SaveSessionSummary();
         CloseWriter();
     }
 
