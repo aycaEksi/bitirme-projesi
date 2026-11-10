@@ -45,6 +45,7 @@ GameObject:
   - component: {fileID: 568478723980185731}
   - component: {fileID: 1110544051169012955}
   - component: {fileID: 2846371376659639060}
+  - component: {fileID: 3695873361902731057}
   m_Layer: 0
   m_Name: ActualEnemy
   m_TagString: Damage
@@ -231,6 +232,19 @@ MonoBehaviour:
   damageSource: {fileID: 8584566772412191487}
   knockbackUp: 1
   knockbackForce: 10
+--- !u!114 &3695873361902731057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5055947595208166062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82552113ed5340b49b26d35b66038bc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 10
 --- !u!1 &6544907904518290401
 GameObject:
   m_ObjectHideFlags: 0

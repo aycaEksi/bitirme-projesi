@@ -264,6 +264,22 @@ MonoBehaviour:
       m_Calls: []
     m_ActionId: b50a7d8e-695f-48c0-ba58-285a8d0fb829
     m_ActionName: 'Pause/Pause[/Keyboard/escape]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 4270218441932112851}
+        m_TargetAssemblyTypeName: Player, Assembly-CSharp
+        m_MethodName: HandleArrowShooting
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: b7e1e53d-94c8-4547-bbf5-d3659ac00452
+    m_ActionName: 'Player/ShootArrow[/Mouse/leftButton]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: Player
@@ -290,6 +306,8 @@ MonoBehaviour:
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
+  arrowPrefab: {fileID: 5180985226283709562, guid: b7e865e4926dfe349a2653e2373905a5, type: 3}
+  arrowRate: 0.3
   coins: 0
   healthImage: {fileID: 0}
   slopeCheckDistance: 0.5
@@ -368,3 +386,4 @@ MonoBehaviour:
   npcLayer:
     serializedVersion: 2
     m_Bits: 128
+  interactionPrompt: {fileID: 0}
