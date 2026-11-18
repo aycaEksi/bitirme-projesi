@@ -896,7 +896,7 @@ GameObject:
   - component: {fileID: 680908179}
   m_Layer: 6
   m_Name: Spikes
-  m_TagString: Damage
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1742,7 +1742,7 @@ GameObject:
   - component: {fileID: 1768893419}
   m_Layer: 6
   m_Name: Ground
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -4073,6 +4073,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 3567023979812138244, guid: 31f0e600a5f05d24bbf6c050f1925abb, type: 3}
+      propertyPath: flag
+      value: 
+      objectReference: {fileID: 9085059699660435235}
     - target: {fileID: 6195394153473669528, guid: 31f0e600a5f05d24bbf6c050f1925abb, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -4151,10 +4155,6 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6195394153473669528, guid: 31f0e600a5f05d24bbf6c050f1925abb, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7049971120203868162, guid: 31f0e600a5f05d24bbf6c050f1925abb, type: 3}
-      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8134301276738576094, guid: 31f0e600a5f05d24bbf6c050f1925abb, type: 3}
@@ -4536,6 +4536,10 @@ PrefabInstance:
       propertyPath: winUI
       value: 
       objectReference: {fileID: 2042034052}
+    - target: {fileID: 2145268207267910161, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
+      propertyPath: selectedLevel
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 5669483071066155288, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
       propertyPath: m_LocalPosition.x
       value: 49.16
@@ -4585,6 +4589,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
+--- !u!114 &9085059699660435235 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2145268207267910161, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
+  m_PrefabInstance: {fileID: 9085059699660435234}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 913bca5cbf984954f857449d49759e4a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Flag
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

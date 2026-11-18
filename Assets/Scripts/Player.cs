@@ -18,6 +18,7 @@ public class Player : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private Animator animator;
     private bool canTakeDamage = true;
+    private bool isDead = false;
 
     [Header("Movement")]
     public float moveSpeed = 5f;
@@ -251,13 +252,18 @@ public class Player : MonoBehaviour
 
 
     private void Die()
-    {
-        PlayerDataCollector.Instance?.RegisterDeath();
+{
+    if (isDead)
+        return;
 
-        UnityEngine.SceneManagement.SceneManager.LoadScene(
-            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
-        );
-    }
+    isDead = true;
+
+    PlayerDataCollector.Instance?.RegisterDeath();
+
+    UnityEngine.SceneManagement.SceneManager.LoadScene(
+        UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+    );
+}
 
     public void HandleArrowShooting(InputAction.CallbackContext context)
     {

@@ -7,12 +7,14 @@ public class Arrow : MonoBehaviour
     public int damageAmount = 10;
 
     private Vector2 direction;
+    private bool hasHit = false;
+
     public void SetDirection(Vector2 dir)
     {
         direction = dir;
         Destroy(gameObject, lifetime);
     }
-    // Update is called once per frame
+
     void Update()
     {
         transform.Translate(direction * speed * Time.deltaTime);
@@ -20,16 +22,31 @@ public class Arrow : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.gameObject.tag == "Player") return;
+        if (hasHit) return;
+
+        // Oyuncuya çarparsa bir şey yapma.
+        if (collision.CompareTag("Player")) return;
+
         EnemyHealth enemy = collision.GetComponentInParent<EnemyHealth>();
+
         if (enemy != null)
         {
+            hasHit = true;
+
             enemy.TakeDamage(damageAmount);
+
             PlayerDataCollector.Instance?.RegisterShotHit();
-PlayerDataCollector.Instance?.RegisterEnemyDamage(damageAmount);
+            PlayerDataCollector.Instance?.RegisterEnemyDamage(damageAmount);
+
+            Destroy(gameObject);
+            return;
+        }
+
+        // Ground, duvar veya başka bir objeye çarparsa yok ol.
+        if (collision.CompareTag("Ground"))
+        {
+            hasHit = true;
             Destroy(gameObject);
         }
-        
-
     }
 }
