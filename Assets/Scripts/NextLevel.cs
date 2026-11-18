@@ -4,10 +4,17 @@ using UnityEngine.SceneManagement;
 
 public class NextLevel : MonoBehaviour
 {
-    [SerializeField] private string nextLevelName;
+    [Header("Level Reference")]
+    [SerializeField] private Flag flag;
 
-    public void loadNextLevel()
+    public void LoadNextLevel()
     {
+        if (flag == null)
+        {
+            Debug.LogError("Flag referansı atanmamış!");
+            return;
+        }
+
         if (PlayerDataCollector.Instance != null)
         {
             PlayerDataCollector.Instance.CompleteLevel();
@@ -19,6 +26,6 @@ public class NextLevel : MonoBehaviour
 
         Time.timeScale = 1f;
 
-        SceneManager.LoadScene(nextLevelName);
+        SceneManager.LoadScene(flag.selectedLevel.ToString());
     }
 }

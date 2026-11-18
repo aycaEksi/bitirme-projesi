@@ -28,7 +28,7 @@ public class PlayerDataCollector : MonoBehaviour
     private int damageEvents;
     private float totalDamageTaken;
     private int enemyKills;
-    private int jumps;
+    //private int jumps;
     private int shotsFired;
     private int shotsHit;
     private float totalDamageDealt;
@@ -38,7 +38,7 @@ public class PlayerDataCollector : MonoBehaviour
     private int sessionDamageEvents;
     private float sessionDamageTaken;
     private int sessionEnemyKills;
-    private int sessionJumps;
+    //private int sessionJumps;
     private int sessionShotsFired;
     private int sessionShotsHit;
     private float sessionDamageDealt;
@@ -88,7 +88,7 @@ public class PlayerDataCollector : MonoBehaviour
                 "elapsed_seconds,session_elapsed_seconds," +
                 "player_x,player_y,velocity_x,velocity_y," +
                 "deaths,damage_events,total_damage_taken," +
-                "enemy_kills,jumps,shots_fired,shots_hit," +
+                "enemy_kills,shots_fired,shots_hit," +
                 "total_damage_dealt"
             );
         }
@@ -199,7 +199,7 @@ public class PlayerDataCollector : MonoBehaviour
             damageEvents.ToString(),
             F(totalDamageTaken),
             enemyKills.ToString(),
-            jumps.ToString(),
+            //jumps.ToString(),
             shotsFired.ToString(),
             shotsHit.ToString(),
             F(totalDamageDealt)
@@ -296,7 +296,7 @@ public class PlayerDataCollector : MonoBehaviour
         damageEvents = 0;
         totalDamageTaken = 0;
         enemyKills = 0;
-        jumps = 0;
+        //jumps = 0;
         shotsFired = 0;
         shotsHit = 0;
         totalDamageDealt = 0;
@@ -314,7 +314,7 @@ public class PlayerDataCollector : MonoBehaviour
         int oldDamageEvents = damageEvents;
         float oldDamageTaken = totalDamageTaken;
         int oldKills = enemyKills;
-        int oldJumps = jumps;
+        //int oldJumps = jumps;
         int oldShotsFired = shotsFired;
         int oldShotsHit = shotsHit;
         float oldDamageDealt = totalDamageDealt;
@@ -323,7 +323,7 @@ public class PlayerDataCollector : MonoBehaviour
         damageEvents = sessionDamageEvents;
         totalDamageTaken = sessionDamageTaken;
         enemyKills = sessionEnemyKills;
-        jumps = sessionJumps;
+        //jumps = sessionJumps;
         shotsFired = sessionShotsFired;
         shotsHit = sessionShotsHit;
         totalDamageDealt = sessionDamageDealt;
@@ -340,7 +340,7 @@ public class PlayerDataCollector : MonoBehaviour
         damageEvents = oldDamageEvents;
         totalDamageTaken = oldDamageTaken;
         enemyKills = oldKills;
-        jumps = oldJumps;
+        //jumps = oldJumps;
         shotsFired = oldShotsFired;
         shotsHit = oldShotsHit;
         totalDamageDealt = oldDamageDealt;

@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class EnemyHealth : MonoBehaviour
@@ -5,6 +6,7 @@ public class EnemyHealth : MonoBehaviour
     [Header("Health Settings")]
     public int maxHealth = 30;
     private int currentHealth;
+    private bool isDead = false;
 
     private void Awake()
     {
@@ -13,6 +15,9 @@ public class EnemyHealth : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
+        if (isDead)
+            return;
+
         currentHealth -= damage;
 
         Debug.Log(gameObject.name + " kalan can: " + currentHealth);
@@ -25,8 +30,13 @@ public class EnemyHealth : MonoBehaviour
 
     private void Die()
     {
-        FindFirstObjectByType<PlayerDataCollector>()
-            ?.RegisterEnemyKill();
+        if (isDead)
+            return;
+
+        isDead = true;
+
+        PlayerDataCollector.Instance?.RegisterEnemyKill();
+
         Destroy(gameObject);
     }
 }
