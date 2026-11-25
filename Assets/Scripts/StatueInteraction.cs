@@ -55,7 +55,8 @@ public class StatueInteraction : MonoBehaviour
 
     private void BreakStatue()
     {
-        if (isBroken)
+        if (isBroken || (DialogueManager.Instance != null &&
+            (DialogueManager.Instance.IsDialogueActive || DialogueManager.Instance.WaitForERelease)))
             return;
 
         isBroken = true;

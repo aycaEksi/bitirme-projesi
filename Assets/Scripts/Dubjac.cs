@@ -33,10 +33,24 @@ public class EnemyController : MonoBehaviour
 
     private void Awake()
     {
+        if (pointA == null || pointB == null)
+        {
+            Debug.LogError("EnemyController requires both patrol point references.", this);
+            enabled = false;
+            return;
+        }
+
         pointAPosition = pointA.position;
         pointBPosition = pointB.position;
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
+
+        if (rb == null || animator == null)
+        {
+            Debug.LogError("EnemyController requires Rigidbody2D and Animator components.", this);
+            enabled = false;
+            return;
+        }
 
         GameObject playerObject =
     GameObject.FindGameObjectWithTag("Player");
@@ -49,11 +63,15 @@ if (playerObject != null)
 else
 {
     Debug.LogError("PLAYER NOT FOUND! Player tag kontrol et.");
+    enabled = false;
 }
     }
 
     private void Update()
 {
+    if (player == null)
+        return;
+
     float distance = Mathf.Abs(transform.position.x - player.position.x);
 
     // Oyuncu saldırı menziline girdiyse saldır
@@ -90,6 +108,9 @@ else
 
 private void FixedUpdate()
 {
+    if (player == null)
+        return;
+
     float distance = Mathf.Abs(transform.position.x - player.position.x);
 
     if (distance <= attackRange || isAttacking || isWaiting)
@@ -179,6 +200,11 @@ private void FixedUpdate()
     animator.SetBool("IsWalking", false);
     animator.SetTrigger("Attack");
 }
+
+    public void RestoreDialogueCooldown(float pausedDuration)
+    {
+        nextAttackTime += pausedDuration;
+    }
 
     // Animation Events
 

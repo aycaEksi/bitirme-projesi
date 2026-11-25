@@ -8,21 +8,33 @@ public class Arrow : MonoBehaviour
 
     private Vector2 direction;
     private bool hasHit = false;
+    private float remainingLifetime;
+    private bool lifetimeStarted;
 
     public void SetDirection(Vector2 dir)
     {
         direction = dir;
-        Destroy(gameObject, lifetime);
+        remainingLifetime = lifetime;
+        lifetimeStarted = true;
     }
 
     void Update()
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive)
+            return;
+
         transform.Translate(direction * speed * Time.deltaTime);
+        if (lifetimeStarted)
+        {
+            remainingLifetime -= Time.deltaTime;
+            if (remainingLifetime <= 0f)
+                Destroy(gameObject);
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (hasHit) return;
+        if (hasHit || (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive)) return;
 
         // Oyuncuya çarparsa bir şey yapma.
         if (collision.CompareTag("Player")) return;

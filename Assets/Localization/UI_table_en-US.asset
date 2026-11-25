@@ -42,6 +42,26 @@ MonoBehaviour:
     m_Localized: QUIT
     m_Metadata:
       m_Items: []
+  - m_Id: 19539223756402688
+    m_Localized: How difficult was this level?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957120
+    m_Localized: Easy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957121
+    m_Localized: Balanced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957122
+    m_Localized: Hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957123
+    m_Localized: Skip
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

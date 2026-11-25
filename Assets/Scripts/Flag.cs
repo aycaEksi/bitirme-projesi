@@ -10,6 +10,9 @@ public class Flag : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive)
+            return;
+
         if (collision.CompareTag("Player"))
         {
             Debug.Log("Completed Level: " + selectedLevel);

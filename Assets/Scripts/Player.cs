@@ -73,7 +73,8 @@ public class Player : MonoBehaviour
             spriteRenderer.flipX = true;
 
         SetAnimation(horizontalMovement);
-        healthImage.fillAmount = health / 100f;
+        if (healthImage != null)
+            healthImage.fillAmount = health / 100f;
         //HandleArrowShooting();
         if (arrowTimer > 0)
 {
@@ -132,12 +133,16 @@ public class Player : MonoBehaviour
 
     public void Move(InputAction.CallbackContext context)
     {
-        horizontalMovement = context.ReadValue<Vector2>().x;
+        horizontalMovement = DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive
+            ? 0f : context.ReadValue<Vector2>().x;
     }
 
 
     public void Jump(InputAction.CallbackContext context)
     {
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive)
+            return;
+
         if (context.performed && isGrounded)
         {
             isJumping = true;
@@ -168,7 +173,7 @@ public class Player : MonoBehaviour
     }
     private void TakeDamage(Damage damage)
     {
-        if (!canTakeDamage)
+        if (!canTakeDamage || (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive))
             return;
 
         canTakeDamage = false;
@@ -227,9 +232,20 @@ public class Player : MonoBehaviour
             Die();
         }
     }
+    private IEnumerator WaitForGameplaySeconds(float seconds)
+    {
+        float remaining = seconds;
+        while (remaining > 0f)
+        {
+            yield return null;
+            if (DialogueManager.Instance == null || !DialogueManager.Instance.IsDialogueActive)
+                remaining -= Time.deltaTime;
+        }
+    }
+
     private IEnumerator KnockbackDuration()
     {
-        yield return new WaitForSeconds(0.25f);
+        yield return WaitForGameplaySeconds(0.25f);
 
         isKnockedBack = false;
     }
@@ -237,7 +253,7 @@ public class Player : MonoBehaviour
     {
         canTakeDamage = false;
 
-        yield return new WaitForSeconds(1f);
+        yield return WaitForGameplaySeconds(1f);
 
         canTakeDamage = true;
     }
@@ -245,7 +261,7 @@ public class Player : MonoBehaviour
     private IEnumerator BlinkRed()
     {
         spriteRenderer.color = Color.red;
-        yield return new WaitForSeconds(0.1f);
+        yield return WaitForGameplaySeconds(0.1f);
         spriteRenderer.color = Color.white;
     }
 
@@ -266,7 +282,9 @@ public class Player : MonoBehaviour
 
     public void HandleArrowShooting(InputAction.CallbackContext context)
     {
-        
+        if (DialogueManager.Instance != null && DialogueManager.Instance.IsDialogueActive)
+            return;
+
         if(context.performed && arrowTimer <= 0f)
         {
             ShootArrow();

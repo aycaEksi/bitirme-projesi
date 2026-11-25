@@ -42,6 +42,26 @@ MonoBehaviour:
     m_Localized: "\xC7IKI\u015E"
     m_Metadata:
       m_Items: []
+  - m_Id: 19539223756402688
+    m_Localized: "Bu b\xF6l\xFCm\xFCn zorluk seviyesi nas\u0131ld\u0131?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957120
+    m_Localized: "Kolayd\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957121
+    m_Localized: Dengeliydi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957122
+    m_Localized: Zordu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957123
+    m_Localized: Atla
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
