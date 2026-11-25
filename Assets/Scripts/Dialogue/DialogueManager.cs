@@ -24,29 +24,173 @@ public class DialogueManager : MonoBehaviour
     private int currentNodeIndex;
     private bool waitingForClose;
 
-    private Player playerMovement;
-    private PlayerInput playerInput;
+    [Header("Player References")]
+    [SerializeField] private Player playerMovement;
+    [SerializeField] private UnityEngine.InputSystem.PlayerInput playerInput;
+
+    private readonly System.Collections.Generic.Dictionary<Behaviour, bool> pausedBehaviours =
+        new System.Collections.Generic.Dictionary<Behaviour, bool>();
+    private readonly System.Collections.Generic.Dictionary<Rigidbody2D, (RigidbodyConstraints2D constraints, Vector2 velocity, float angularVelocity)> pausedBodies =
+        new System.Collections.Generic.Dictionary<Rigidbody2D, (RigidbodyConstraints2D, Vector2, float)>();
+    private readonly System.Collections.Generic.Dictionary<Animator, float> pausedAnimators =
+        new System.Collections.Generic.Dictionary<Animator, float>();
+    private readonly System.Collections.Generic.Dictionary<UnityEngine.AI.NavMeshAgent, bool> pausedAgents =
+        new System.Collections.Generic.Dictionary<UnityEngine.AI.NavMeshAgent, bool>();
+    private readonly System.Collections.Generic.List<UnityEngine.InputSystem.InputAction> pausedActions =
+        new System.Collections.Generic.List<UnityEngine.InputSystem.InputAction>();
+    private float gameplayPauseStarted;
 
     private void Awake()
     {
         Instance = this;
 
-        playerMovement = FindFirstObjectByType<Player>();
-        playerInput = FindFirstObjectByType<PlayerInput>();
+        // Resolve only a unique Player in this scene; never choose an arbitrary PlayerInput.
+        if (playerMovement == null)
+        {
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            {
+                foreach (Player candidate in root.GetComponentsInChildren<Player>(true))
+                {
+                    if (playerMovement != null)
+                    {
+                        Debug.LogError("DialogueManager requires an explicit Player reference when multiple players exist.", this);
+                        playerMovement = null;
+                        return;
+                    }
+                    playerMovement = candidate;
+                }
+            }
+        }
+
+        if (playerMovement != null)
+            playerInput = playerMovement.GetComponent<UnityEngine.InputSystem.PlayerInput>();
 
         if (dialoguePanel != null)
             dialoguePanel.SetActive(false);
     }
 
+    private Keyboard DialogueKeyboard
+    {
+        get
+        {
+            if (playerInput != null)
+            {
+                foreach (UnityEngine.InputSystem.InputDevice device in playerInput.devices)
+                    if (device is Keyboard keyboard)
+                        return keyboard;
+            }
+            return Keyboard.current;
+        }
+    }
+
+    private void FreezeGameplay()
+    {
+        gameplayPauseStarted = Time.time;
+
+        // Disable only enabled gameplay actions on the player's input, not PauseMenu or UI.
+        UnityEngine.InputSystem.InputActionMap map = playerInput.actions.FindActionMap("Player", false);
+        if (map != null)
+        {
+            foreach (UnityEngine.InputSystem.InputAction action in map.actions)
+                if (action.enabled)
+                    pausedActions.Add(action);
+            foreach (UnityEngine.InputSystem.InputAction action in pausedActions)
+                action.Disable();
+        }
+
+        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+        {
+            foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (!(behaviour is Player || behaviour is Enemy || behaviour is FlyingEnemy ||
+                    behaviour is EnemyController || behaviour is MovingPlatform || behaviour is Arrow ||
+                    behaviour is StatueInteraction))
+                    continue;
+
+                pausedBehaviours.Add(behaviour, behaviour.enabled);
+                behaviour.enabled = false;
+
+                // Enemy animation events must not advance an attack while gameplay is frozen.
+                if (behaviour is EnemyController)
+                {
+                    Animator animator = behaviour.GetComponent<Animator>();
+                    if (animator != null && !pausedAnimators.ContainsKey(animator))
+                    {
+                        pausedAnimators.Add(animator, animator.speed);
+                        animator.speed = 0f;
+                    }
+                }
+            }
+
+            foreach (Rigidbody2D body in root.GetComponentsInChildren<Rigidbody2D>(true))
+            {
+                if (body.bodyType == RigidbodyType2D.Static || !body.simulated)
+                    continue;
+                pausedBodies.Add(body, (body.constraints, body.linearVelocity, body.angularVelocity));
+                body.linearVelocity = Vector2.zero;
+                body.angularVelocity = 0f;
+                body.constraints = RigidbodyConstraints2D.FreezeAll;
+            }
+
+            foreach (UnityEngine.AI.NavMeshAgent agent in root.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true))
+            {
+                if (!agent.isActiveAndEnabled || !agent.isOnNavMesh)
+                    continue;
+                pausedAgents.Add(agent, agent.isStopped);
+                agent.isStopped = true;
+            }
+        }
+    }
+
+    private void RestoreGameplay()
+    {
+        float pausedDuration = Time.time - gameplayPauseStarted;
+        foreach (var entry in pausedBodies)
+        {
+            if (entry.Key == null)
+                continue;
+            entry.Key.constraints = entry.Value.constraints;
+            entry.Key.linearVelocity = entry.Value.velocity;
+            entry.Key.angularVelocity = entry.Value.angularVelocity;
+        }
+        pausedBodies.Clear();
+
+        foreach (var entry in pausedAgents)
+            if (entry.Key != null && entry.Key.isActiveAndEnabled && entry.Key.isOnNavMesh)
+                entry.Key.isStopped = entry.Value;
+        pausedAgents.Clear();
+
+        foreach (var entry in pausedAnimators)
+            if (entry.Key != null)
+                entry.Key.speed = entry.Value;
+        pausedAnimators.Clear();
+
+        foreach (var entry in pausedBehaviours)
+        {
+            if (entry.Key == null)
+                continue;
+            if (entry.Key is EnemyController enemy)
+                enemy.RestoreDialogueCooldown(pausedDuration);
+            entry.Key.enabled = entry.Value;
+        }
+        pausedBehaviours.Clear();
+
+        foreach (UnityEngine.InputSystem.InputAction action in pausedActions)
+            if (playerInput != null && playerInput.isActiveAndEnabled && playerInput.inputIsActive)
+                action.Enable();
+        pausedActions.Clear();
+    }
+
     private void Update()
     {
-        if (Keyboard.current == null)
+        Keyboard keyboard = DialogueKeyboard;
+        if (keyboard == null)
             return;
 
         // E bırakılana kadar başka etkileşime izin verme.
         if (WaitForERelease)
         {
-            if (!Keyboard.current.eKey.isPressed)
+            if (!keyboard.eKey.isPressed)
                 WaitForERelease = false;
 
             return;
@@ -56,7 +200,7 @@ public class DialogueManager : MonoBehaviour
             return;
 
         if (waitingForClose &&
-            Keyboard.current.eKey.wasPressedThisFrame)
+            keyboard.eKey.wasPressedThisFrame)
         {
             // Kapatma tuşunun yeniden kullanılmasını engelle.
             WaitForERelease = true;
@@ -69,18 +213,19 @@ public class DialogueManager : MonoBehaviour
         if (dialogue == null || IsDialogueActive || WaitForERelease)
             return;
 
+        if (playerMovement == null || playerInput == null || playerInput.actions == null || dialoguePanel == null)
+        {
+            Debug.LogError("DialogueManager is missing its Player, PlayerInput, actions, or dialogue panel reference.", this);
+            return;
+        }
+
         currentDialogue = dialogue;
         currentNodeIndex = 0;
 
         IsDialogueActive = true;
         waitingForClose = false;
 
-        if (playerMovement != null)
-            playerMovement.enabled = false;
-
-        if (playerInput != null)
-            playerInput.enabled = false;
-
+        FreezeGameplay();
         dialoguePanel.SetActive(true);
 
         ShowCurrentNode();
@@ -95,14 +240,10 @@ public class DialogueManager : MonoBehaviour
         IsDialogueActive = false;
         waitingForClose = false;
 
-        dialoguePanel.SetActive(false);
+        if (dialoguePanel != null)
+            dialoguePanel.SetActive(false);
 
-        if (playerMovement != null)
-            playerMovement.enabled = true;
-
-        if (playerInput != null)
-            playerInput.enabled = true;
-
+        RestoreGameplay();
         ClearChoices();
 
         currentDialogue = null;
@@ -143,11 +284,14 @@ public class DialogueManager : MonoBehaviour
                 dialogueText.text = handle.Result;
         };
 
-        foreach (DialogueChoice choice in node.choices)
-            CreateChoiceButton(choice);
-
         waitingForClose = node.choices == null ||
                           node.choices.Length == 0;
+
+        if (!waitingForClose)
+        {
+            foreach (DialogueChoice choice in node.choices)
+                CreateChoiceButton(choice);
+        }
     }
 
     private void CreateChoiceButton(DialogueChoice choice)
@@ -189,8 +333,16 @@ public class DialogueManager : MonoBehaviour
             Destroy(child.gameObject);
     }
 
+    private void OnDisable()
+    {
+        if (IsDialogueActive)
+            EndDialogue();
+    }
+
     private void OnDestroy()
     {
+        if (IsDialogueActive)
+            EndDialogue();
         if (Instance == this)
             Instance = null;
     }

@@ -4003,6 +4003,28 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: cce6f33b3845f204888283cd21c0e5bf, type: 3}
+--- !u!114 &2543589290982267836 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5864661479137175552, guid: cce6f33b3845f204888283cd21c0e5bf, type: 3}
+  m_PrefabInstance: {fileID: 2543589290982267835}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
+--- !u!114 &2543589290982267837 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4270218441932112851, guid: cce6f33b3845f204888283cd21c0e5bf, type: 3}
+  m_PrefabInstance: {fileID: 2543589290982267835}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e00d3327cc5624993f91aaaf956883, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
 --- !u!1001 &2795893016121376316
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4179,6 +4201,10 @@ PrefabInstance:
       value: DialogueManager
       objectReference: {fileID: 0}
     - target: {fileID: 873398321020278409, guid: abd7ab6956d5c9c4eb5c56d26c2730b8, type: 3}
+      propertyPath: playerInput
+      value: 
+      objectReference: {fileID: 2543589290982267836}
+    - target: {fileID: 873398321020278409, guid: abd7ab6956d5c9c4eb5c56d26c2730b8, type: 3}
       propertyPath: speakerText
       value: 
       objectReference: {fileID: 2063864991}
@@ -4190,6 +4216,10 @@ PrefabInstance:
       propertyPath: dialoguePanel
       value: 
       objectReference: {fileID: 1391211624}
+    - target: {fileID: 873398321020278409, guid: abd7ab6956d5c9c4eb5c56d26c2730b8, type: 3}
+      propertyPath: playerMovement
+      value: 
+      objectReference: {fileID: 2543589290982267837}
     - target: {fileID: 873398321020278409, guid: abd7ab6956d5c9c4eb5c56d26c2730b8, type: 3}
       propertyPath: choicesContainer
       value: 

@@ -15,27 +15,48 @@ public class FlyingEnemy : MonoBehaviour
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
+        if (agent == null)
+        {
+            Debug.LogError("FlyingEnemy requires a NavMeshAgent component.", this);
+            enabled = false;
+            return;
+        }
+
         agent.updateRotation = false;
         agent.updateUpAxis = false;
-        player = GameObject.FindGameObjectWithTag("Player").transform;
-        spriteRenderer =GetComponentInChildren<SpriteRenderer>();
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject == null)
+        {
+            Debug.LogError("FlyingEnemy could not find a GameObject tagged 'Player'.", this);
+            enabled = false;
+            return;
+        }
+
+        player = playerObject.transform;
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>();
     }
 
     void Update()
     {
+        if (player == null || agent == null)
+            return;
+
         float distance = Vector2.Distance(transform.position, player.position);
         if (distance <= detectionRange)
         {
-            if (Time.time >= nextUpdateTime)
+            if (agent.isOnNavMesh && Time.time >= nextUpdateTime)
             {
                 agent.SetDestination(player.position);
                 nextUpdateTime = Time.time + updateRate;
             }
         }
-        else
+        else if (agent.isOnNavMesh)
         {
             agent.ResetPath();
         }
+
+        if (spriteRenderer == null)
+            return;
 
         if (agent.velocity.x > 0)
         {

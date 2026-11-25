@@ -39,6 +39,26 @@ MonoBehaviour:
     m_Key: quit
     m_Metadata:
       m_Items: []
+  - m_Id: 19539223756402688
+    m_Key: difficulty_question
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957120
+    m_Key: difficulty_easy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957121
+    m_Key: difficulty_balanced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957122
+    m_Key: difficulty_hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19539223789957123
+    m_Key: difficulty_skip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

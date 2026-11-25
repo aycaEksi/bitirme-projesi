@@ -47,6 +47,18 @@ public class PlayerDataCollector : MonoBehaviour
     private bool levelCompleted;
     private bool sessionFinalized;
 
+    // Oyuncunun bildirdiği zorluk (bölüm başına bir kez).
+    public const string DifficultyEasy = "easy";
+    public const string DifficultyBalanced = "balanced";
+    public const string DifficultyHard = "hard";
+    public const string DifficultySkipped = "skipped";
+
+    private string reportedDifficulty = "";
+    private bool difficultyFeedbackShown;
+
+    public bool HasDifficultyFeedback => !string.IsNullOrEmpty(reportedDifficulty);
+    public string ReportedDifficulty => reportedDifficulty;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -73,7 +85,7 @@ public class PlayerDataCollector : MonoBehaviour
 
         filePath = Path.Combine(
             Application.persistentDataPath,
-            "player_data_v3.csv"
+            "player_data_v4.csv"
         );
 
         bool fileExists = File.Exists(filePath);
@@ -89,7 +101,7 @@ public class PlayerDataCollector : MonoBehaviour
                 "player_x,player_y,velocity_x,velocity_y," +
                 "deaths,damage_events,total_damage_taken," +
                 "enemy_kills,shots_fired,shots_hit," +
-                "total_damage_dealt"
+                "total_damage_dealt,player_reported_difficulty"
             );
         }
 
@@ -176,7 +188,8 @@ public class PlayerDataCollector : MonoBehaviour
         float playerY,
         float velocityX,
         float velocityY,
-        bool hasPlayerData)
+        bool hasPlayerData,
+        string playerReportedDifficulty = "")
     {
         if (writer == null)
             return;
@@ -202,7 +215,8 @@ public class PlayerDataCollector : MonoBehaviour
             //jumps.ToString(),
             shotsFired.ToString(),
             shotsHit.ToString(),
-            F(totalDamageDealt)
+            F(totalDamageDealt),
+            playerReportedDifficulty
         });
 
         writer.WriteLine(line);
@@ -272,12 +286,18 @@ public class PlayerDataCollector : MonoBehaviour
 
         levelCompleted = true;
 
+        // Soru gösterilip cevaplanmadıysa "skipped", hiç gösterilmediyse boş.
+        string difficulty = reportedDifficulty;
+        if (string.IsNullOrEmpty(difficulty) && difficultyFeedbackShown)
+            difficulty = DifficultySkipped;
+
         WriteRecord(
             "level_summary",
             sceneName,
             Time.time - levelStartTime,
             0, 0, 0, 0,
-            false
+            false,
+            difficulty
         );
 
         writer.Flush();
@@ -290,8 +310,37 @@ public class PlayerDataCollector : MonoBehaviour
         SaveLevelSummary(currentLevelName);
     }
 
+    // Win UI'daki zorluk sorusu gösterildiğinde çağrılır.
+    public void MarkDifficultyFeedbackShown()
+    {
+        if (!levelCompleted)
+            difficultyFeedbackShown = true;
+    }
+
+    // Bölüm başına yalnızca bir kez kaydedilir. Kaydedilirse true döner.
+    public bool SubmitDifficultyFeedback(string difficulty)
+    {
+        if (levelCompleted || HasDifficultyFeedback)
+            return false;
+
+        if (difficulty != DifficultyEasy &&
+            difficulty != DifficultyBalanced &&
+            difficulty != DifficultyHard &&
+            difficulty != DifficultySkipped)
+        {
+            Debug.LogWarning("Geçersiz zorluk değeri: " + difficulty);
+            return false;
+        }
+
+        reportedDifficulty = difficulty;
+        difficultyFeedbackShown = true;
+        return true;
+    }
+
     private void ResetLevelStats()
     {
+        reportedDifficulty = "";
+        difficultyFeedbackShown = false;
         deaths = 0;
         damageEvents = 0;
         totalDamageTaken = 0;

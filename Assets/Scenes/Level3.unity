@@ -747,6 +747,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 31f0e600a5f05d24bbf6c050f1925abb, type: 3}
+--- !u!1 &1006461608 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7049971120203868162, guid: 31f0e600a5f05d24bbf6c050f1925abb, type: 3}
+  m_PrefabInstance: {fileID: 1006461607}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1116845986
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7516,7 +7521,7 @@ PrefabInstance:
     - target: {fileID: 2145268207267910161, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
       propertyPath: winUI
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 1006461608}
     - target: {fileID: 2145268207267910161, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
       propertyPath: selectedLevel
       value: 5
