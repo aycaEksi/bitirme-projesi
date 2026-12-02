@@ -7,6 +7,18 @@ using UnityEngine.SceneManagement;
 
 public class PlayerDataCollector : MonoBehaviour
 {
+    [System.Serializable]
+public class PlayerPredictionData
+{
+    public float elapsed_seconds;
+    public int deaths;
+    public int damage_events;
+    public float total_damage_taken;
+    public int enemy_kills;
+    public int shots_fired;
+    public int shots_hit;
+    public float total_damage_dealt;
+}
     public static PlayerDataCollector Instance { get; private set; }
 
     [Header("References")]
@@ -278,6 +290,36 @@ public class PlayerDataCollector : MonoBehaviour
         totalDamageDealt += amount;
         sessionDamageDealt += amount;
     }
+    private void SaveCurrentPlayerJson()
+{
+    PlayerPredictionData data = new PlayerPredictionData
+    {
+        elapsed_seconds = Time.time - levelStartTime,
+        deaths = deaths,
+        damage_events = damageEvents,
+        total_damage_taken = totalDamageTaken,
+        enemy_kills = enemyKills,
+        shots_fired = shotsFired,
+        shots_hit = shotsHit,
+        total_damage_dealt = totalDamageDealt
+    };
+
+    string projectPath = Directory.GetParent(Application.dataPath).FullName;
+
+    string jsonPath = Path.Combine(
+        projectPath,
+        "AI_Research",
+        "dataset",
+        "current_player.json"
+    );
+
+    Directory.CreateDirectory(Path.GetDirectoryName(jsonPath));
+
+    string json = JsonUtility.ToJson(data, true);
+    File.WriteAllText(jsonPath, json);
+
+    Debug.Log("KNN için oyuncu verileri kaydedildi: " + jsonPath);
+}
 
     private void SaveLevelSummary(string sceneName)
     {
@@ -306,10 +348,25 @@ public class PlayerDataCollector : MonoBehaviour
     }
 
     public void CompleteLevel()
-    {
-        SaveLevelSummary(currentLevelName);
-    }
+{
+    if (levelCompleted)
+        return;
 
+    SaveLevelSummary(currentLevelName);
+
+    SaveCurrentPlayerJson();
+
+    PythonRunner runner = FindFirstObjectByType<PythonRunner>();
+
+    if (runner != null)
+    {
+        runner.RunPrediction();
+    }
+    else
+    {
+        Debug.LogError("PythonRunner sahnede bulunamadı!");
+    }
+}
     // Win UI'daki zorluk sorusu gösterildiğinde çağrılır.
     public void MarkDifficultyFeedbackShown()
     {

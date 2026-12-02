@@ -1,0 +1,6 @@
+{
+    "difficulty": "hard",
+    "enemySpeedMultiplier": 1.15,
+    "attackCooldownMultiplier": 0.85,
+    "enemyDamageMultiplier": 1.15
+}

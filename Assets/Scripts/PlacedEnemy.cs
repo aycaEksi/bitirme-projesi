@@ -9,12 +9,25 @@ public class Enemy : MonoBehaviour
     private int i;
     private SpriteRenderer spriteRenderer;
     private Rigidbody2D rb;
+    [Header("DDA Variables")]
+    private float baseSpeed;
+    private Damage enemyDamage;
+private int baseDamageAmount;
 
-       void Start()
-    {
-        spriteRenderer = GetComponent<SpriteRenderer>();
-        rb = GetComponent<Rigidbody2D>();
-    }
+      void Start()
+{
+    spriteRenderer = GetComponent<SpriteRenderer>();
+    rb = GetComponent<Rigidbody2D>();
+
+    baseSpeed = speed;
+
+    enemyDamage = GetComponentInChildren<Damage>();
+
+    if (enemyDamage != null)
+        baseDamageAmount = enemyDamage.damageAmount;
+
+    ApplyDifficulty();
+}
 
     void FixedUpdate()
     {
@@ -32,4 +45,22 @@ public class Enemy : MonoBehaviour
         //spriteRenderer.flipX = (transform.position.x - points[i].position.x) < 0f;
     
     }
+    private void ApplyDifficulty()
+{
+    if (DifficultyManager.Instance == null ||
+        DifficultyManager.Instance.CurrentConfig == null)
+        return;
+
+    DifficultyConfig config = DifficultyManager.Instance.CurrentConfig;
+
+    speed = baseSpeed * config.enemySpeedMultiplier;
+
+    if (enemyDamage != null)
+    {
+        enemyDamage.damageAmount = Mathf.Max(
+            1,
+            Mathf.RoundToInt(baseDamageAmount * config.enemyDamageMultiplier)
+        );
+    }
+}
 }

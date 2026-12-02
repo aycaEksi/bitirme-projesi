@@ -30,6 +30,10 @@ public class EnemyController : MonoBehaviour
 
     private float waitTimer;
     private float nextAttackTime;
+    private float basePatrolSpeed;
+private float baseAttackCooldown;
+private Damage attackDamage;
+private int baseDamageAmount;
 
     private void Awake()
     {
@@ -58,14 +62,58 @@ public class EnemyController : MonoBehaviour
 if (playerObject != null)
 {
     player = playerObject.transform;
-    Debug.Log("PLAYER FOUND: " + player.name);
+    //Debug.Log("PLAYER FOUND: " + player.name);
 }
 else
 {
     Debug.LogError("PLAYER NOT FOUND! Player tag kontrol et.");
     enabled = false;
 }
+currentTarget = pointA;
+
+basePatrolSpeed = patrolSpeed;
+baseAttackCooldown = attackCooldown;
+
+if (attackHitbox != null)
+{
+    attackDamage = attackHitbox.GetComponent<Damage>();
+
+    if (attackDamage != null)
+        baseDamageAmount = attackDamage.damageAmount;
+    else
+        Debug.LogWarning("AttackHitbox üzerinde Damage bulunamadı!", this);
+}
     }
+
+    private void Start()
+{
+    ApplyDifficulty();
+}
+
+public void ApplyDifficulty()
+{
+    if (DifficultyManager.Instance == null ||
+        DifficultyManager.Instance.CurrentConfig == null)
+        return;
+
+    DifficultyConfig config = DifficultyManager.Instance.CurrentConfig;
+
+    patrolSpeed = basePatrolSpeed * config.enemySpeedMultiplier;
+    attackCooldown = baseAttackCooldown * config.attackCooldownMultiplier;
+
+    if (attackDamage != null)
+    {
+        attackDamage.damageAmount = Mathf.Max(
+            1,
+            Mathf.RoundToInt(baseDamageAmount * config.enemyDamageMultiplier)
+        );
+    }
+
+    Debug.Log(
+        name + " zorluk uygulandı. Hız: " + patrolSpeed +
+        " | Saldırı bekleme: " + attackCooldown
+    );
+}
 
     private void Update()
 {

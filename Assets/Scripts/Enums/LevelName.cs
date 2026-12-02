@@ -5,5 +5,6 @@ public enum LevelName
     Tutorial, //basit mekanikler ve tanıtım
     Level2, //hikayeye göre npc eklenir
     Level3, //dda nın değiştiği anlaşılır
-    Level4 //boss?
+    Level4, //boss?
+    Level5
 }
