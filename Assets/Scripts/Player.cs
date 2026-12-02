@@ -149,8 +149,8 @@ public class Player : MonoBehaviour
 
             rb.AddForce(Vector2.up * jumpPower, ForceMode2D.Impulse);
 
-            Debug.Log(rb.position);
-            Debug.Log("JUMP CALLBACK ÇALIŞTI");
+            //Debug.Log(rb.position);
+            //Debug.Log("JUMP CALLBACK ÇALIŞTI");
 
            // PlayerDataCollector.Instance?.RegisterJump();
         }

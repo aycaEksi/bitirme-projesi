@@ -1,0 +1,6 @@
+{
+    "difficulty": "balanced",
+    "enemySpeedMultiplier": 1.0,
+    "attackCooldownMultiplier": 1.0,
+    "enemyDamageMultiplier": 1.0
+}

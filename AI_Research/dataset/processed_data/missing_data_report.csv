@@ -1,0 +1,11 @@
+record_type,column,missing_count,status
+level_summary,player_x,5,expected
+level_summary,player_y,5,expected
+level_summary,velocity_x,5,expected
+level_summary,velocity_y,5,expected
+sample,player_reported_difficulty,451,expected
+session_summary,player_x,3,expected
+session_summary,player_y,3,expected
+session_summary,velocity_x,3,expected
+session_summary,velocity_y,3,expected
+session_summary,player_reported_difficulty,3,expected

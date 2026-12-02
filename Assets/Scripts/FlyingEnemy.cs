@@ -12,6 +12,10 @@ public class FlyingEnemy : MonoBehaviour
     private NavMeshAgent agent;
     private float nextUpdateTime;
     private SpriteRenderer spriteRenderer;
+     [Header("DDA Variables")]
+    private float baseAgentSpeed;
+    private Damage enemyDamage;
+private int baseDamageAmount;
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -21,6 +25,13 @@ public class FlyingEnemy : MonoBehaviour
             enabled = false;
             return;
         }
+        baseAgentSpeed = agent.speed;
+enemyDamage = GetComponentInChildren<Damage>();
+
+if (enemyDamage != null)
+    baseDamageAmount = enemyDamage.damageAmount;
+
+ApplyDifficulty();
 
         agent.updateRotation = false;
         agent.updateUpAxis = false;
@@ -67,4 +78,22 @@ public class FlyingEnemy : MonoBehaviour
             spriteRenderer.flipX = false;
         }
     }
+    private void ApplyDifficulty()
+{
+    if (DifficultyManager.Instance == null ||
+        DifficultyManager.Instance.CurrentConfig == null)
+        return;
+
+    DifficultyConfig config = DifficultyManager.Instance.CurrentConfig;
+
+    agent.speed = baseAgentSpeed * config.enemySpeedMultiplier;
+
+    if (enemyDamage != null)
+    {
+        enemyDamage.damageAmount = Mathf.Max(
+            1,
+            Mathf.RoundToInt(baseDamageAmount * config.enemyDamageMultiplier)
+        );
+    }
+}
 }

@@ -571,7 +571,7 @@ Camera:
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.23584908, g: 0.070087224, b: 0.19503921, a: 0}
+  m_BackGroundColor: {r: 0.37568334, g: 0.22908507, b: 0.41509432, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -4568,7 +4568,7 @@ PrefabInstance:
       objectReference: {fileID: 2042034052}
     - target: {fileID: 2145268207267910161, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
       propertyPath: selectedLevel
-      value: 3
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 5669483071066155288, guid: c6ee3c6987bd26240bb58223eecbb067, type: 3}
       propertyPath: m_LocalPosition.x
