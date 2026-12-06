@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/VitalunaPrototype/Scenes/VitalunaMain.unity
+    guid: d15ceb2bf23c6474aa82170caec5d65f
+  - enabled: 1
     path: Assets/Scenes/Main Menu.unity
     guid: f88a960503773d145b80b0fbbd9c7a37
   - enabled: 1
