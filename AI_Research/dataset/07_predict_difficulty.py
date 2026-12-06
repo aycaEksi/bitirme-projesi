@@ -1,7 +1,7 @@
 
 import json
 import joblib
-
+import pandas as pd
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -46,6 +46,40 @@ input_df = pd.DataFrame(
 )
 
 prediction = model.predict(input_df)[0]
+# Eğitim verilerini oku
+training_df = pd.read_csv(
+    BASE_DIR / "processed_data" / "knn_training_candidates.csv"
+)
+
+# Ölçeklendirilmiş verilerle en yakın komşuları bul
+scaled_input = model.named_steps["scaler"].transform(input_df)
+
+distances, indices = model.named_steps["knn"].kneighbors(
+    scaled_input,
+    n_neighbors=3
+)
+
+print("\n========== EN YAKIN KOMŞULAR ==========")
+
+for i, index in enumerate(indices[0]):
+    neighbor = training_df.iloc[index]
+
+    print(
+        f"{i + 1}. Komşu | "
+        f"Etiket: {neighbor['player_reported_difficulty']} | "
+        f"Mesafe: {distances[0][i]:.4f}"
+    )
+probabilities = model.predict_proba(input_df)[0]
+
+print("\n========== MODEL ANALİZİ ==========")
+print("Modele gönderilen veriler:")
+print(input_df.to_string(index=False))
+
+print("\nSınıf olasılıkları:")
+for label, probability in zip(model.classes_, probabilities):
+    print(f"{label}: %{probability * 100:.2f}")
+
+print("\nTahmin edilen sınıf:", prediction)
 
 # Zorluk seviyesine göre oyun parametreleri
 difficulty_settings = {

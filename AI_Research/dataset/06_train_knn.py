@@ -67,3 +67,5 @@ print("Ölçeklendirme: StandardScaler")
 print("Ağırlıklandırma: Distance")
 
 print("\nModel kaydedildi:", model_path)
+print("\nSınıf dağılımı:")
+print(y.value_counts())
