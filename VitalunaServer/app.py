@@ -102,6 +102,9 @@ def load_seed_rows():
         for r in csv.DictReader(f):
             lab = (r.get("player_reported_difficulty") or "").strip().lower()
             if lab in LABELS:
+                # Eski projede etiket = oyuncunun ALGILADIĞI zorluk (hard = zorlandı).
+                # Burada etiket = UYGULANACAK kademe (hard = daha zor yap), bu yüzden ters çevrilir.
+                lab = {"easy": "hard", "hard": "easy"}.get(lab, lab)
                 rows.append((normalise({k: r[k] for k in FEATURES}), lab))
     return rows
 
