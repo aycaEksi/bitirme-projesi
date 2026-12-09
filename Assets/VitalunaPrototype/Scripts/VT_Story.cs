@@ -141,16 +141,6 @@ namespace Vitaluna
         void PrefetchLevel()
         {
             if (!ai.On) return;
-            // Mektuplar: bölümdeki tüm mektuplar (en çok 8), 4'erli toplu isteklerle; anahtar bölüme özel
-            var lk = new List<string>();
-            foreach (var it in L.items) if (it.type == "letter" && lk.Count < 8) lk.Add("letter." + it.idx);
-            for (int b0 = 0; b0 < lk.Count; b0 += 4)
-            {
-                var grp = lk.GetRange(b0, Mathf.Min(4, lk.Count - b0)); var single = new string[grp.Count];
-                for (int i = 0; i < grp.Count; i++) single[i] = LetterKey(grp[i]);
-                ai.Request("batch|" + string.Join(",", single), "letter", grp.Count, 230, CommonFacts(),
-                    "Short hand-written letters Luna finds on the road, one per page, in the same order. Rewrite each freshly keeping its core idea; subtly echo how the player has been travelling. Base letters (separated by ||): " + BasePages(grp.ToArray()), false, single);
-            }
             foreach (var ev in L.events)
             {
                 if (ev.type == "mage") PrefetchDialog("mage", new[] { "mage.1", "mage.2", "mage.3" }, "Wizard offering Luna a choice: learn magic or steal it.");
@@ -166,6 +156,17 @@ namespace Vitaluna
                 }
             }
             if (L.cfg.prince) { ai.FetchBench(); PrefetchPrince(BuildStory()); }
+            // mektuplar en son (NPC olayları ve Prens önce sıraya girer)
+            // Mektuplar: bölümdeki tüm mektuplar (en çok 8), 4'erli toplu isteklerle; anahtar bölüme özel
+            var lk = new List<string>();
+            foreach (var it in L.items) if (it.type == "letter" && lk.Count < 8) lk.Add("letter." + it.idx);
+            for (int b0 = 0; b0 < lk.Count; b0 += 4)
+            {
+                var grp = lk.GetRange(b0, Mathf.Min(4, lk.Count - b0)); var single = new string[grp.Count];
+                for (int i = 0; i < grp.Count; i++) single[i] = LetterKey(grp[i]);
+                ai.Request("batch|" + string.Join(",", single), "letter", grp.Count, 230, CommonFacts(),
+                    "Short hand-written letters Luna finds on the road, one per page, in the same order. Rewrite each freshly keeping its core idea; subtly echo how the player has been travelling. Base letters (separated by ||): " + BasePages(grp.ToArray()), false, single);
+            }
         }
 
         public string LetterKey(string letterKey) { return Ai.KeyOf(new[] { letterKey }) + "@" + G.lvl; }
