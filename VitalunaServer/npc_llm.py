@@ -57,15 +57,31 @@ def _cfg():
 
 
 def _call(base, model, key, system, user, max_tokens, timeout):
-    body = json.dumps({
+    import urllib.error
+    payload = {
         "model": model, "temperature": 0.9, "max_tokens": max_tokens,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-    }).encode()
-    req = urllib.request.Request(base + "/chat/completions", data=body, method="POST",
-                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        j = json.loads(r.read().decode("utf-8"))
-    return (j["choices"][0]["message"]["content"] or "").strip()
+    }
+    eff = os.environ.get("LLM_REASONING_EFFORT", "low" if "generativelanguage" in base else "")
+    attempts = [dict(payload, reasoning_effort=eff), payload] if eff else [payload]
+    last = None
+    for p in attempts:
+        req = urllib.request.Request(base + "/chat/completions", data=json.dumps(p).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                j = json.loads(r.read().decode("utf-8"))
+            return (j["choices"][0]["message"]["content"] or "").strip()
+        except urllib.error.HTTPError as e:
+            body = ""
+            try:
+                body = e.read().decode("utf-8", "ignore")[:300]
+            except Exception:
+                pass
+            last = RuntimeError("HTTP %s %s" % (e.code, body))
+            if e.code != 400:
+                raise last
+    raise last
 
 
 def _clip(t, n):
@@ -124,11 +140,11 @@ def say(d):
     else:
         user += (f"Write exactly {pages} consecutive short speech pages, each at most {max_chars} characters. "
                  f"Return ONLY a JSON array of {pages} strings.")
-    timeout = float(os.environ.get("LLM_TIMEOUT", "8"))
+    timeout = float(os.environ.get("LLM_TIMEOUT", "11"))
     err = ""
     for base, model, key in cfg:
         try:
-            raw = _call(base, model, key, system, user, 160 + pages * 220, timeout)
+            raw = _call(base, model, key, system, user, 1200 + pages * 250, timeout)
             if pages == 1:
                 out = {"text": _clip(raw, max_chars)}
                 ok = len(out["text"]) >= 10
@@ -137,7 +153,7 @@ def say(d):
                 out = {"pages": pg}
                 ok = pg is not None
             if not ok:
-                err = "bad_output"
+                err = "bad_output:" + str(raw)[:160]
                 continue
             out["model"] = model
             with _lock:
@@ -147,5 +163,5 @@ def say(d):
             out = dict(out); out["source"] = "llm"; out["ms"] = int((time.time() - t0) * 1000)
             return out
         except Exception as ex:  # zaman aşımı, kota (429), ağ...
-            err = type(ex).__name__ + ":" + str(ex)[:80]
+            err = type(ex).__name__ + ":" + str(ex)[:260]
     return dict(source="fallback", reason=err or "error", ms=int((time.time() - t0) * 1000))

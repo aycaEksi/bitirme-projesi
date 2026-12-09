@@ -32,7 +32,7 @@ namespace Vitaluna
         }
 
         // ================================================================ 1) NPC dil modeli
-        public const float TIMEOUT = 7f;
+        public const float TIMEOUT = 13f;
         Dictionary<string, string[]> cache = new Dictionary<string, string[]>();
         HashSet<string> pend = new HashSet<string>();
         public int LlmOk, LlmFail;

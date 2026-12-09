@@ -248,6 +248,16 @@ def npc_say():
         return jsonify(source="fallback", reason=type(ex).__name__, ms=0)
 
 
+@app.get("/api/npc/test")
+def npc_test():
+    if request.args.get("key", "") != ADMIN_KEY:
+        return Response("key gerekli", 401)
+    cfg = npc_llm._cfg()
+    r = npc_llm.say({"npc": "prince", "lang": request.args.get("lang", "en"), "facts": {"t": time.time()}, "max_chars": 200,
+                     "hint": "Write 2 sentences: a short test epilogue about Luna and the Prince."})
+    return jsonify(providers=[(b, m) for b, m, _ in cfg], result=r)
+
+
 # ------------------------------------------------------------------ admin
 def need_key():
     return request.args.get("key", "") == ADMIN_KEY
