@@ -79,6 +79,14 @@ def _call(base, model, key, system, user, max_tokens, timeout):
             except Exception:
                 pass
             last = RuntimeError("HTTP %s %s" % (e.code, body))
+            if e.code in (500, 502, 503, 504):
+                time.sleep(1.2)
+                try:
+                    with urllib.request.urlopen(req, timeout=timeout) as r:
+                        j = json.loads(r.read().decode("utf-8"))
+                    return (j["choices"][0]["message"]["content"] or "").strip()
+                except Exception as ex2:
+                    raise RuntimeError("retry failed: %s" % ex2)
             if e.code != 400:
                 raise last
     raise last
@@ -94,6 +102,8 @@ def _clip(t, n):
 
 
 def _parse_pages(raw, pages, max_chars):
+    if re.search(r'\[\s*\\"', raw):          # model bazen ["..."] yerine [\"...\"] döndürür
+        raw = raw.replace('\\"', '"')
     m = re.search(r'\[\s*"', raw)
     if m and raw.rfind("]") > m.start():
         raw = raw[m.start():raw.rfind("]") + 1]
@@ -144,7 +154,8 @@ def say(d):
                  f"Return ONLY a JSON array of {pages} strings.")
     timeout = float(os.environ.get("LLM_TIMEOUT", "11"))
     err = ""
-    for base, model, key in cfg:
+    tries = [c for c in cfg for _ in (0, 1)]       # her sağlayıcıya (bozuk çıktı için) iki deneme
+    for base, model, key in tries:
         try:
             raw = _call(base, model, key, system, user, 1200 + pages * 250, timeout)
             if pages == 1:

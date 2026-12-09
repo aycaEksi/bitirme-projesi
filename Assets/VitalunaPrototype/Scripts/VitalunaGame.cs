@@ -684,10 +684,13 @@ namespace Vitaluna
                     if (near && Hit(Key.E))
                     {
                         it.got = true; G.letters++; Snd("pick"); AddStat(Pts(.5f, false, false, true, false, false), it.x, it.y - 8, "fx.curious");
-                        var d = new Dlg { name = Loc.T("n.letter"), narr = true, icon = "pix_letter", btn = Loc.T("btn.close") };
-                        string lk = "letter." + it.idx, lak = Ai.KeyOf(new[] { lk }); var lov = ai.On ? ai.Get(lak) : null;
-                        if (ai.On && ai.Asked(lak)) Log("npc_use", J.Obj("key", lak, "used_llm", lov != null));
-                        d.pages.Add(lov != null ? lov[0] : Loc.T(lk)); Say(d);
+                        string lk = "letter." + it.idx, lak = LetterKey(lk);
+                        if (ai.On && ai.Get(lak) == null && ai.Waiting(lak))
+                        {   // mektup metni hâlâ geliyor: kısa süre bekle
+                            var w = new Dlg { name = Loc.T("n.letter"), narr = true, icon = "pix_letter", btn = "" }; w.pages.Add("..."); w.age = -9999f; dlg = w;
+                            StartCoroutine(WaitLetter(lk, lak));
+                        }
+                        else OpenLetter(lk, lak);
                     }
                 }
             }
@@ -719,6 +722,20 @@ namespace Vitaluna
             CAM += (target - CAM) * Mathf.Min(1f, dt * 6f); CAM = Mathf.Clamp(CAM, 0, L.N * K.T - K.W);
             if (L.banner > 0) L.banner -= dt;
             if (L.hint > 0 && L.time > 1) L.hint -= dt;
+        }
+
+        void OpenLetter(string lk, string lak)
+        {
+            var d = new Dlg { name = Loc.T("n.letter"), narr = true, icon = "pix_letter", btn = Loc.T("btn.close") };
+            var lov = ai.On ? ai.Get(lak) : null;
+            if (ai.On && ai.Asked(lak)) Log("npc_use", J.Obj("key", lak, "used_llm", lov != null));
+            d.pages.Add(lov != null ? lov[0] : Loc.T(lk)); Say(d);
+        }
+        IEnumerator WaitLetter(string lk, string lak)
+        {
+            float t = 0f;
+            while (ai.Waiting(lak) && t < 6f) { t += Time.unscaledDeltaTime; yield return null; }
+            dlg = null; OpenLetter(lk, lak);
         }
 
         void UpdateDialogInput()

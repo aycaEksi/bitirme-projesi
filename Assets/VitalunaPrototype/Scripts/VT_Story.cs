@@ -70,6 +70,14 @@ namespace Vitaluna
             return sb.Append(']').ToString();
         }
 
+        // Dil modelinin yanlış anlamaması için seçimler açık cümlelerle verilir ("kept" gibi belirsiz kelimeler yok)
+        static string ChoiceText(string kind, string a)
+        {
+            if (kind == "dress") return a == "stole" ? "STOLE a dress from the washing line" : a == "kept" ? "did NOT steal; kept her own muddy clothes (she is NOT wearing a stolen dress)" : "never met the dress choice";
+            if (kind == "mage") return a == "learn" ? "asked the wizard to teach her magic honestly" : a == "steal" ? "STOLE the wizard's wand" : "never met the wizard";
+            return a == "helped" ? "agreed to walk with the slow old woman" : a == "refused" ? "refused to help the old woman" : "never met the old woman";
+        }
+
         string[] PrinceKeys(Story s)
         {
             if (!s.wed)
@@ -133,15 +141,15 @@ namespace Vitaluna
         void PrefetchLevel()
         {
             if (!ai.On) return;
-            // NPC olayları önce (acil), mektuplar tek toplu istekle (bölümdeki ilk 4 mektup)
+            // Mektuplar: bölümdeki tüm mektuplar (en çok 8), 4'erli toplu isteklerle; anahtar bölüme özel
             var lk = new List<string>();
-            foreach (var it in L.items) if (it.type == "letter" && lk.Count < 4) lk.Add("letter." + it.idx);
-            if (lk.Count == 1) PrefetchDialog("letter", lk.ToArray(), "A short hand-written letter Luna finds on the road. Rewrite it freshly; if suitable, subtly echo how the player has been travelling.");
-            else if (lk.Count > 1)
+            foreach (var it in L.items) if (it.type == "letter" && lk.Count < 8) lk.Add("letter." + it.idx);
+            for (int b0 = 0; b0 < lk.Count; b0 += 4)
             {
-                var single = new string[lk.Count]; for (int i = 0; i < lk.Count; i++) single[i] = Ai.KeyOf(new[] { lk[i] });
-                ai.Request("batch|" + string.Join(",", single), "letter", lk.Count, 230, CommonFacts(),
-                    "Short hand-written letters Luna finds on the road, one per page, in the same order. Rewrite each freshly keeping its core idea; subtly echo how the player has been travelling. Base letters (separated by ||): " + BasePages(lk.ToArray()), false, single);
+                var grp = lk.GetRange(b0, Mathf.Min(4, lk.Count - b0)); var single = new string[grp.Count];
+                for (int i = 0; i < grp.Count; i++) single[i] = LetterKey(grp[i]);
+                ai.Request("batch|" + string.Join(",", single), "letter", grp.Count, 230, CommonFacts(),
+                    "Short hand-written letters Luna finds on the road, one per page, in the same order. Rewrite each freshly keeping its core idea; subtly echo how the player has been travelling. Base letters (separated by ||): " + BasePages(grp.ToArray()), false, single);
             }
             foreach (var ev in L.events)
             {
@@ -160,6 +168,8 @@ namespace Vitaluna
             if (L.cfg.prince) { ai.FetchBench(); PrefetchPrince(BuildStory()); }
         }
 
+        public string LetterKey(string letterKey) { return Ai.KeyOf(new[] { letterKey }) + "@" + G.lvl; }
+
         string EpKey(Story s) { return (Loc.Lang == 1 ? "tr|ep|" : "en|ep|") + s.Key(); }
 
         void PrefetchPrince(Story s)
@@ -167,7 +177,7 @@ namespace Vitaluna
             if (!ai.On) return;
             var keys = PrinceKeys(s);
             string facts = J.Obj("outcome", s.wed ? "will marry Luna" : "will not marry Luna", "traits", TraitsJson(s.labels), "kindness", Tier3(s.pm), "style", Tier3(s.success),
-                                 "wearing_stolen_dress", G.dress, "arrived_very_late", s.late, "walked_with_slow_old_woman", G.neneTimes > 0, "wizard_choice", G.mageAns, "old_woman_choice", G.neneAns, "dress_choice", G.dressAns);
+                                 "wearing_stolen_dress", G.dress, "arrived_very_late", s.late, "walked_with_slow_old_woman", G.neneTimes > 0, "wizard_choice", ChoiceText("mage", G.mageAns), "old_woman_choice", ChoiceText("nene", G.neneAns), "dress_choice", ChoiceText("dress", G.dressAns));
             ai.Request(Ai.KeyOf(keys), "princesay", keys.Length, 200, facts,
                 "The Prince speaks to Luna in his own voice: he comments on how she travelled (her traits and her choices about the wizard, the old woman and the dress), then " + (s.wed ? (s.disapprove ? "reluctantly accepts, openly stating that he is NOT satisfied with her moral choices (be specific about the choices in the facts)" : "proposes") : "gently declines") +
                 ". Keep the beats of the base text. Base text (" + keys.Length + " pages, separated by ||): " + BasePages(keys), true);
@@ -178,9 +188,9 @@ namespace Vitaluna
         {
             if (!ai.On) return;
             string facts = J.Obj("outcome", s.wed ? "married the Prince" : "did not marry the Prince", "reign", s.wed ? s.tier : "none", "fate_if_alone", s.wed ? "none" : s.fate,
-                                 "traits", TraitsJson(s.labels), "kindness", Tier3(s.pm), "skill_and_speed", Tier3(s.success), "wore_stolen_dress", G.dress, "wasted_time_with_old_woman", G.neneTimes > 0, "killed_innocent_creatures", G.critterKills, "wizard_choice", G.mageAns, "old_woman_choice", G.neneAns, "dress_choice", G.dressAns, "arrived_very_late", s.late);
+                                 "traits", TraitsJson(s.labels), "kindness", Tier3(s.pm), "skill_and_speed", Tier3(s.success), "wore_stolen_dress", G.dress, "wasted_time_with_old_woman", G.neneTimes > 0, "killed_innocent_creatures", G.critterKills, "wizard_choice", ChoiceText("mage", G.mageAns), "old_woman_choice", ChoiceText("nene", G.neneAns), "dress_choice", ChoiceText("dress", G.dressAns), "arrived_very_late", s.late);
             string hint = s.wed
-                ? "Epilogue (3-4 sentences) of Luna's marriage: " + TierMeaning(s.tier) + (s.disapprove ? " The Prince married her despite being dissatisfied with her morals, which colours their marriage." : "") + ". Her dominant trait: " + TraitMeaning(s.main) + ". Weave in her three moral choices (wizard / old woman / dress) as they appear in the facts. Show it through concrete events; end with one memorable closing line."
+                ? "Epilogue (3-4 sentences) of Luna's marriage: " + TierMeaning(s.tier) + (s.disapprove ? " The Prince married her despite being dissatisfied with her morals, which colours their marriage." : "") + ". Her dominant trait: " + TraitMeaning(s.main) + ". Weave in her three moral choices (wizard / old woman / dress) exactly as stated in the facts; never invent a choice that is not stated, and never say she stole a dress unless the facts say she STOLE one. Show it through concrete events; end with one memorable closing line."
                 : "Epilogue (3-4 sentences) of Luna's future after the Prince did not marry her" + (s.late ? " (she arrived far too late)" : "") + ": " + FateMeaning(s.fate) +
                   ". Her dominant trait: " + TraitMeaning(s.main) + ". Show it through concrete events; end with one memorable closing line.";
             ai.Request(EpKey(s), "prince", 1, 330, facts, hint, true);
