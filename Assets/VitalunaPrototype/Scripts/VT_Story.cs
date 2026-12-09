@@ -127,14 +127,22 @@ namespace Vitaluna
         {
             if (!ai.On) return;
             ai.Request(Ai.KeyOf(keys), npc, keys.Length, npc == "letter" ? 230 : 190, CommonFacts(),
-                kindHint + " Keep every practical piece of information of the base text (what to do, how threats behave) and the character's voice. Base text (" + keys.Length + " page(s), separated by ||): " + BasePages(keys));
+                kindHint + " Keep every practical piece of information of the base text (what to do, how threats behave) and the character's voice. Base text (" + keys.Length + " page(s), separated by ||): " + BasePages(keys), npc != "letter");
         }
 
         void PrefetchLevel()
         {
             if (!ai.On) return;
-            foreach (var it in L.items)
-                if (it.type == "letter") PrefetchDialog("letter", new[] { "letter." + it.idx }, "A short hand-written letter Luna finds on the road. Rewrite it freshly; if suitable, subtly echo how the player has been travelling.");
+            // NPC olayları önce (acil), mektuplar tek toplu istekle (bölümdeki ilk 4 mektup)
+            var lk = new List<string>();
+            foreach (var it in L.items) if (it.type == "letter" && lk.Count < 4) lk.Add("letter." + it.idx);
+            if (lk.Count == 1) PrefetchDialog("letter", lk.ToArray(), "A short hand-written letter Luna finds on the road. Rewrite it freshly; if suitable, subtly echo how the player has been travelling.");
+            else if (lk.Count > 1)
+            {
+                var single = new string[lk.Count]; for (int i = 0; i < lk.Count; i++) single[i] = Ai.KeyOf(new[] { lk[i] });
+                ai.Request("batch|" + string.Join(",", single), "letter", lk.Count, 230, CommonFacts(),
+                    "Short hand-written letters Luna finds on the road, one per page, in the same order. Rewrite each freshly keeping its core idea; subtly echo how the player has been travelling. Base letters (separated by ||): " + BasePages(lk.ToArray()), false, single);
+            }
             foreach (var ev in L.events)
             {
                 if (ev.type == "mage") PrefetchDialog("mage", new[] { "mage.1", "mage.2", "mage.3" }, "Wizard offering Luna a choice: learn magic or steal it.");
@@ -162,7 +170,7 @@ namespace Vitaluna
                                  "wearing_stolen_dress", G.dress, "arrived_very_late", s.late, "walked_with_slow_old_woman", G.neneTimes > 0, "wizard_choice", G.mageAns, "old_woman_choice", G.neneAns, "dress_choice", G.dressAns);
             ai.Request(Ai.KeyOf(keys), "princesay", keys.Length, 200, facts,
                 "The Prince speaks to Luna in his own voice: he comments on how she travelled (her traits and her choices about the wizard, the old woman and the dress), then " + (s.wed ? (s.disapprove ? "reluctantly accepts, openly stating that he is NOT satisfied with her moral choices (be specific about the choices in the facts)" : "proposes") : "gently declines") +
-                ". Keep the beats of the base text. Base text (" + keys.Length + " pages, separated by ||): " + BasePages(keys));
+                ". Keep the beats of the base text. Base text (" + keys.Length + " pages, separated by ||): " + BasePages(keys), true);
             PrefetchEpilogue(s);
         }
 
@@ -175,7 +183,7 @@ namespace Vitaluna
                 ? "Epilogue (3-4 sentences) of Luna's marriage: " + TierMeaning(s.tier) + (s.disapprove ? " The Prince married her despite being dissatisfied with her morals, which colours their marriage." : "") + ". Her dominant trait: " + TraitMeaning(s.main) + ". Weave in her three moral choices (wizard / old woman / dress) as they appear in the facts. Show it through concrete events; end with one memorable closing line."
                 : "Epilogue (3-4 sentences) of Luna's future after the Prince did not marry her" + (s.late ? " (she arrived far too late)" : "") + ": " + FateMeaning(s.fate) +
                   ". Her dominant trait: " + TraitMeaning(s.main) + ". Show it through concrete events; end with one memorable closing line.";
-            ai.Request(EpKey(s), "prince", 1, 330, facts, hint);
+            ai.Request(EpKey(s), "prince", 1, 330, facts, hint, true);
         }
 
         // ------------------------------------------------------------ hazır (yedek) final metni

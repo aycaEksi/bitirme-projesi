@@ -26,7 +26,7 @@ namespace Vitaluna
 
         public void ResetRun()
         {
-            cache.Clear(); pend.Clear(); acts.Clear(); actTotal = 0;
+            cache.Clear(); pend.Clear(); queue.Clear(); failedAt.Clear(); inflight = 0; coolUntil = 0f; acts.Clear(); actTotal = 0;
             winT = 0; winStartDmg = 0; winStartDeaths = 0;
             PickArm("run_start", -1f, 0f);
         }
@@ -42,15 +42,35 @@ namespace Vitaluna
         public bool Asked(string key) { return cache.ContainsKey(key) || pend.Contains(key); }
         public bool Waiting(string key) { return pend.Contains(key); }
 
-        /// <summary>Bir NPC için metin iste. Sonuç gelince cache'e yazılır; gelmezse oyun hazır metni kullanır.</summary>
-        public void Request(string key, string npc, int pages, int maxChars, string factsJson, string hint)
+        class Job { public string key, npc, facts, hint; public int pages, maxChars; public string[] split; }
+        List<Job> queue = new List<Job>();
+        int inflight; float coolUntil;
+        Dictionary<string, float> failedAt = new Dictionary<string, float>();
+        const int MAX_PARALLEL = 2;
+
+        /// <summary>Bir NPC için metin iste (kuyruğa girer; aynı anda en çok 2 istek). split: toplu istekte sonuçların ayrı ayrı yazılacağı anahtarlar.</summary>
+        public void Request(string key, string npc, int pages, int maxChars, string factsJson, string hint, bool urgent = false, string[] split = null)
         {
             if (!On || Asked(key)) return;
+            float now = Time.realtimeSinceStartup;
+            if (now < coolUntil) return;                                            // kota (429) sonrası kısa süre dinlen
+            float fa; if (failedAt.TryGetValue(key, out fa) && now - fa < 90f) return;   // yakın zamanda başarısız oldu, tekrar yağdırma
             pend.Add(key);
-            host.StartCoroutine(Run(key, npc, pages, maxChars, factsJson, hint));
+            var j = new Job { key = key, npc = npc, pages = pages, maxChars = maxChars, facts = factsJson, hint = hint, split = split };
+            if (urgent) queue.Insert(0, j); else queue.Add(j);
+            Pump();
         }
 
-        IEnumerator Run(string key, string npc, int pages, int maxChars, string factsJson, string hint)
+        void Pump()
+        {
+            while (inflight < MAX_PARALLEL && queue.Count > 0)
+            {
+                var j = queue[0]; queue.RemoveAt(0); inflight++;
+                host.StartCoroutine(Run(j.key, j.npc, j.pages, j.maxChars, j.facts, j.hint, j.split));
+            }
+        }
+
+        IEnumerator Run(string key, string npc, int pages, int maxChars, string factsJson, string hint, string[] split)
         {
             float t0 = Time.realtimeSinceStartup;
             string body = "{\"npc\":" + J.S(npc) + ",\"lang\":" + J.S(Loc.Lang == 1 ? "tr" : "en") + ",\"pages\":" + pages + ",\"max_chars\":" + maxChars +
@@ -77,11 +97,23 @@ namespace Vitaluna
                 catch (Exception) { reason = "parse"; }
             }
             else reason = "net";
-            pend.Remove(key);
-            if (got != null) { cache[key] = got; src = "llm"; LlmOk++; } else LlmFail++;
+            req.Dispose();
+            pend.Remove(key); inflight--;
+            if (got != null)
+            {
+                cache[key] = got; src = "llm"; LlmOk++;
+                if (split != null && split.Length == got.Length) for (int i = 0; i < split.Length; i++) cache[split[i]] = new[] { got[i] };
+            }
+            else
+            {
+                LlmFail++; failedAt[key] = Time.realtimeSinceStartup;
+                if (split != null) foreach (var k in split) failedAt[k] = Time.realtimeSinceStartup;
+                if (reason.Contains("429")) coolUntil = Time.realtimeSinceStartup + 60f;
+            }
             int ms = Mathf.RoundToInt((Time.realtimeSinceStartup - t0) * 1000f);
             dda.Log("npc_say", J.Obj("npc", npc, "key", key, "source", src, "ms", ms, "reason", reason, "model", model, "lang", Loc.Lang == 1 ? "tr" : "en",
                 "text", got != null ? string.Join(" || ", got) : ""));
+            Pump();
         }
 
         [Serializable] class SayResp { public string text; public string[] pages; public string source; public string reason; public string model; public int ms; }
