@@ -266,12 +266,18 @@ namespace Vitaluna
             {
                 Tx(Loc.T("end.wed"), 480, 100, 50, new Color(1f, .914f, .659f), TextAnchor.UpperCenter, true, 1f, true);
                 Tx(Loc.T("end.wedsub"), 480, 138, 20, CREAM, TextAnchor.UpperCenter);
+                if (dda.On)   // Mod B: evlilik sonrası hükümdarlık özeti (dil modeli / yedek metin)
+                {
+                    Box(30, 176, 490, 190, new Color(.024f, .03f, .1f, .62f));
+                    float wy = 184; foreach (var l in Wrap(G.endWait ? Loc.T("end.wait") : G.endTxt, 462, 17)) { Tx(l, 44, wy + 14, 17, CREAM); wy += 24; }
+                }
             }
             else
             {
                 Box(0, 0, 960, 540, new Color(.016f, .016f, .06f, .55f));
                 Tx(Loc.T("end." + k), 480, 90, 42, new Color(1f, .914f, .659f), TextAnchor.UpperCenter, true, 1f, true);
-                float yy = 140; foreach (var l in Wrap(G.endTxt, 700, 21)) { Tx(l, 480, yy + 14, 21, CREAM, TextAnchor.UpperCenter); yy += 28; }
+                if (dda.On) { float y2 = 136; foreach (var l in Wrap(G.endWait ? Loc.T("end.wait") : G.endTxt, 780, 19)) { Tx(l, 480, y2 + 14, 19, CREAM, TextAnchor.UpperCenter); y2 += 25; } }
+                else { float yy = 140; foreach (var l in Wrap(G.endTxt, 700, 21)) { Tx(l, 480, yy + 14, 21, CREAM, TextAnchor.UpperCenter); yy += 28; } }
             }
             float y = k == "wed" ? 190 : 290, cx = k == "wed" ? 710 : 480;
             Box(cx - 190, y, 380, 150, new Color(.024f, .03f, .1f, .7f));

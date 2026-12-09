@@ -17,6 +17,7 @@ namespace Vitaluna
     public class Snap
     {
         public float[] S; public int coins, wi, letters, kills, spared; public float power; public List<string> weapons; public bool dress; public string mage;
+        public int critterSparedN, goodC, badC, killsN, sparedN, statuesBroken, critterKills; public string mageAns, neneAns, dressAns;
     }
 
     public class Gs
@@ -28,7 +29,9 @@ namespace Vitaluna
         public HashSet<string> taunts = new HashSet<string>();
         public Snap snap;
         public string mage, knnLabel = "", endKind = "", endTxt = "";
-        public int knnA, knnD;
+        public int critterSparedN, goodC, badC, killsN, sparedN, statuesBroken; public float learnMul = 1f; public string mageAns = "none", neneAns = "none", dressAns = "none";
+        public int knnA, knnD, deaths, critterKills, clears, neneTimes; public float hpSum;
+        public bool endWait;
         public float pmShown = -1f;
     }
 
@@ -66,6 +69,7 @@ namespace Vitaluna
             audioSrc = gameObject.AddComponent<AudioSource>();
             audioSrc.playOnAwake = false; audioSrc.volume = .7f;
             dda.Init(this);
+            ai.Init(this, dda);
             SetupView();
             NewGameState();
             st = PlayerPrefs.GetInt("vt_consent", 0) == 1 ? St.Title : St.Consent;
@@ -109,8 +113,9 @@ namespace Vitaluna
         public void AddStat(Fx f, float x, float y, string labelKey)
         {
             float b = PM();
-            S[0] = Mathf.Clamp01(S[0] + f.mor); S[1] = Mathf.Clamp01(S[1] + f.mer); S[2] = Mathf.Clamp01(S[2] + f.exp);
-            S[3] = Mathf.Clamp01(S[3] + f.agg); S[4] = Mathf.Clamp01(S[4] + f.gre);
+            float w = ai.Weight(labelKey);   // Mod B: nadir davranış daha çok, sık tekrar daha az pM değiştirir (Mod A'da w = 1)
+            S[0] = Mathf.Clamp01(S[0] + f.mor * w); S[1] = Mathf.Clamp01(S[1] + f.mer * w); S[2] = Mathf.Clamp01(S[2] + f.exp * w);
+            S[3] = Mathf.Clamp01(S[3] + f.agg * w); S[4] = Mathf.Clamp01(S[4] + f.gre * w);
             float d = PM() - b;
             if (L != null && Mathf.Abs(d) > 1e-4f)
                 FloatTxt(x, y, (labelKey != null ? Loc.T(labelKey) + " " : "") + "pM " + (d > 0 ? "+" : "-") + Mathf.Abs(d * 100f).ToString("0.0"), d > 0 ? new Color(.61f, .89f, .48f) : new Color(1f, .48f, .42f));
@@ -127,13 +132,14 @@ namespace Vitaluna
 
         void TakeSnapshot()
         {
-            G.snap = new Snap { S = (float[])S.Clone(), coins = G.coins, power = G.power, weapons = new List<string>(G.weapons), wi = G.wi, dress = G.dress, letters = G.letters, kills = G.kills, spared = G.spared, mage = G.mage };
+            G.snap = new Snap { S = (float[])S.Clone(), coins = G.coins, power = G.power, weapons = new List<string>(G.weapons), wi = G.wi, dress = G.dress, letters = G.letters, kills = G.kills, spared = G.spared, mage = G.mage, goodC = G.goodC, badC = G.badC, killsN = G.killsN, sparedN = G.sparedN, statuesBroken = G.statuesBroken, critterKills = G.critterKills, critterSparedN = G.critterSparedN, mageAns = G.mageAns, neneAns = G.neneAns, dressAns = G.dressAns };
         }
         public void RestoreSnapshot()
         {
             var o = G.snap; if (o == null) return;
             S = (float[])o.S.Clone(); G.coins = o.coins; G.power = o.power; G.weapons = new List<string>(o.weapons); G.wi = o.wi; G.dress = o.dress;
             G.letters = o.letters; G.kills = o.kills; G.spared = o.spared; G.mage = o.mage; G.nene = false;
+            G.goodC = o.goodC; G.badC = o.badC; G.killsN = o.killsN; G.sparedN = o.sparedN; G.statuesBroken = o.statuesBroken; G.critterKills = o.critterKills; G.critterSparedN = o.critterSparedN; G.mageAns = o.mageAns; G.neneAns = o.neneAns; G.dressAns = o.dressAns;
         }
 
         // angel/devil sınıflandırması (tasarım belgesindeki KNN taslağı)
@@ -176,6 +182,7 @@ namespace Vitaluna
         {
             dda.NewRun(mode);
             NewGameState();
+            ai.ResetRun();
             if (withIntro)
             {
                 st = St.Intro;
@@ -194,6 +201,7 @@ namespace Vitaluna
             P.x = 2 * K.T; P.y = L.g[2] * K.T - 50; P.safeX = 2 * K.T;
             CAM = 0; TakeSnapshot(); st = St.Play; dlg = null; tauntCool = 3.5f; shake = 0;
             dda.BeginLevel(i, G.hp);
+            ai.BeginLevel(); PrefetchLevel();
             ResetView();
             StartMeet();
         }
@@ -231,7 +239,9 @@ namespace Vitaluna
         Dlg MkDlg(string name, string[] keys, string btn = null)
         {
             var d = new Dlg { name = name, btn = btn ?? Loc.T("btn.continue") };
-            foreach (var k in keys) d.pages.Add(Loc.T(k));
+            string[] ov = null; string ak = Ai.KeyOf(keys);
+            if (ai.On) { ov = ai.Get(ak); if (ov != null && ov.Length != keys.Length) ov = null; if (ai.Asked(ak)) Log("npc_use", J.Obj("key", ak, "used_llm", ov != null)); }
+            for (int i = 0; i < keys.Length; i++) d.pages.Add(ov != null ? ov[i] : Loc.T(keys[i]));
             return d;
         }
         static string[] Fr(string kind)
@@ -299,12 +309,12 @@ namespace Vitaluna
                     new DlgChoice { label = Loc.T("mage.learn"), go = () =>
                     {
                         var d2 = MkDlg(Loc.T("n.wizard"), new[] { "mage.l1" }); d2.portrait = Fr("mage"); d2.fps = 5;
-                        d2.done = () => { P.frozen = 5; P.inv = 6; P.learnT = 5; n.glow = 5; ev.learn = true; };
+                        d2.done = () => { P.frozen = 5; P.inv = 6; P.learnT = 5; n.glow = 5; ev.learn = true; G.learnMul = ChoiceMul(true); Choice(true); G.mageAns = "learn"; };
                         Say(d2);
                     } },
                     new DlgChoice { label = Loc.T("mage.steal"), go = () =>
                     {
-                        AddStat(new Fx(morality: -.05f, exploration: -.05f, greed: .05f, aggression: .05f), px, P.y, "fx.stolen");
+                        AddStat(Pts(-10f * ChoiceMul(false), true, false, false, true, true), px, P.y, "fx.stolen"); Choice(false); G.mageAns = "steal";
                         G.power = 3; if (!G.weapons.Contains("wand")) G.weapons.Add("wand"); G.wi = G.weapons.Count - 1; G.mage = "steal"; n.poor = true; Snd("bad");
                         var d2 = MkDlg(Loc.T("n.wizard"), new[] { "mage.s1", "mage.s2" }); d2.portrait = new[] { "mage_poor" }; d2.fps = 1;
                         Say(d2);
@@ -344,13 +354,13 @@ namespace Vitaluna
                 {
                     new DlgChoice { label = Loc.T("nene.join"), go = () =>
                     {
-                        AddStat(new Fx(morality: .05f, aggression: -.05f, exploration: .02f), px, P.y, "fx.kind");
-                        G.nene = true; n.follow = true; Snd("good");
+                        AddStat(Pts(15f * ChoiceMul(true), true, true, false, false, false), px, P.y, "fx.kind"); Choice(true); G.neneAns = "helped";
+                        G.nene = true; G.neneTimes++; n.follow = true; Snd("good");
                         var d2 = MkDlg(Loc.T("n.oldwoman"), new[] { "nene.j1", "nene.j2" }); d2.portrait = Fr("nene"); d2.fps = 3; Say(d2);
                     } },
                     new DlgChoice { label = Loc.T("nene.no"), go = () =>
                     {
-                        AddStat(new Fx(morality: -.05f, greed: .05f, exploration: -.02f), px, P.y, "fx.cold"); Snd("bad");
+                        AddStat(Pts(-10f * ChoiceMul(false), true, true, false, false, false), px, P.y, "fx.cold"); Choice(false); G.neneAns = "refused"; Snd("bad");
                         var d2 = MkDlg(Loc.T("n.oldwoman"), new[] { "nene.n1" }); d2.portrait = Fr("nene"); d2.fps = 3;
                         d2.done = () => { n.sad = true; }; Say(d2);
                     } }
@@ -365,13 +375,13 @@ namespace Vitaluna
                 {
                     new DlgChoice { label = Loc.T("dress.take"), go = () =>
                     {
-                        AddStat(new Fx(morality: -.04f, greed: .03f), px, P.y, "fx.borrowed");
+                        AddStat(Pts(-12f * ChoiceMul(false), true, false, false, false, true), px, P.y, "fx.borrowed"); Choice(false); G.dressAns = "stole";
                         G.dress = true; ev.taken = true; Snd("bad");
                         var d2 = MkDlg(Loc.T("n.road"), new[] { "dress.t1" }); d2.narr = true; d2.icon = "player_idle1"; d2.iconDress = true; Say(d2);
                     } },
                     new DlgChoice { label = Loc.T("dress.keep"), go = () =>
                     {
-                        AddStat(new Fx(morality: .04f, greed: -.03f), px, P.y, "fx.honest"); Snd("good");
+                        AddStat(Pts(10f * ChoiceMul(true), true, false, false, false, true), px, P.y, "fx.honest"); Choice(true); G.dressAns = "kept"; Snd("good");
                         var d2 = MkDlg(Loc.T("n.road"), new[] { "dress.k1" }); d2.narr = true; d2.icon = "player_idle1"; Say(d2);
                     } }
                 };
@@ -383,11 +393,14 @@ namespace Vitaluna
         void StartEnding()
         {
             float pm = PM(); bool late = G.time > K.LATE_SECONDS;
+            Story story = ai.On ? BuildStory() : null;
+            if (story != null) PrefetchPrince(story);
             Action<string> finish = kind =>
             {
                 st = St.End; dlg = null; G.endKind = kind; G.endT = 0; Snd(kind == "wed" ? "win" : "bad");
                 dda.LogLevelEnd(true, "ending_" + kind, null, PmDict());
-                Log("ending", J.Obj("kind", kind, "pm", PM(), "coins", G.coins, "kills", G.kills, "spared", G.spared, "letters", G.letters, "minutes", G.time / 60f, "dress", G.dress));
+                if (story != null) { G.endTxt = ""; StartCoroutine(EpilogueRoutine(story)); }
+                Log("ending", J.Obj("kind", kind, "profile", story != null ? story.Key() : "-", "deaths", G.deaths, "pm", PM(), "coins", G.coins, "kills", G.kills, "spared", G.spared, "letters", G.letters, "minutes", G.time / 60f, "dress", G.dress));
             };
             Action fate = () =>
             {
@@ -397,10 +410,11 @@ namespace Vitaluna
                 else { kind = "queen"; txt = Loc.T("fate.queen"); }
                 G.endTxt = txt; finish(kind);
             };
-            if (late || pm < .55f)
+            if (story != null ? !story.wed : (late || pm < .55f))
             {
                 var keys = new List<string>();
-                if (late) { keys.Add("pr.late1"); keys.Add("pr.late2"); keys.Add("pr.late3"); }
+                if (story != null) keys.AddRange(PrinceKeys(story));
+                else if (late) { keys.Add("pr.late1"); keys.Add("pr.late2"); keys.Add("pr.late3"); }
                 else { keys.Add("pr.n1"); keys.Add(pm < .4f ? "pr.n2a" : "pr.n2b"); keys.Add(S[4] > .6f ? "pr.n3a" : "pr.n3b"); }
                 var d = MkDlg(Loc.T("n.prince"), keys.ToArray());
                 d.portrait = Fr("prince"); d.fps = 4;
@@ -410,6 +424,7 @@ namespace Vitaluna
             else
             {
                 var keys = new List<string> { "pr.w1", S[1] > .6f ? "pr.w2a" : S[3] > .6f ? "pr.w2b" : "pr.w2c", G.dress ? "pr.w3a" : "pr.w3b", "pr.w4" };
+                if (story != null) { keys.Clear(); keys.AddRange(PrinceKeys(story)); }
                 var d = MkDlg(Loc.T("n.prince"), keys.ToArray());
                 d.portrait = Fr("prince"); d.fps = 4;
                 d.done = () => finish("wed");
@@ -480,20 +495,35 @@ namespace Vitaluna
 
         // ------------------------------------------------------------ savaş
         static float WeaponCd(string w) { return w == "sword" ? .38f : w == "arrow" ? .42f : .55f; }
+        // pM puanını (ekranda görünen birim) istatistiklere dağıtır: ΔpM = 60 · Σ|δ| / 100 → Σ|δ| = puan/60
+        static Fx Pts(float pts, bool mor, bool mer, bool exp, bool agg, bool gre)
+        {
+            int n = (mor ? 1 : 0) + (mer ? 1 : 0) + (exp ? 1 : 0) + (agg ? 1 : 0) + (gre ? 1 : 0); if (n == 0) return new Fx();
+            float m = Mathf.Abs(pts) / 60f / n, sg = pts >= 0 ? 1f : -1f;
+            return new Fx(morality: mor ? sg * m : 0, mercy: mer ? sg * m : 0, exploration: exp ? sg * m : 0, aggression: agg ? -sg * m : 0, greed: gre ? -sg * m : 0);
+        }
+        // Büyücü / Teyze / Kıyafet seçimleri: önceki seçimler iyiyse tekrar iyi seçim daha çok +, kötüyse tekrar kötü seçim daha çok − puan verir
+        float ChoiceMul(bool good)
+        {
+            int net = G.goodC - G.badC;
+            if (good && net > 0) return 1f + .25f * Mathf.Min(3, net);
+            if (!good && net < 0) return 1f + .25f * Mathf.Min(3, -net);
+            return 1f;
+        }
+        void Choice(bool good) { if (good) G.goodC++; else G.badC++; }
         static Fx KillFx(string t)
         {
             switch (t)
             {
-                case "spike": case "ghost": case "dubjac": case "shade": return new Fx(mercy: -.01f, aggression: .01f);
-                case "turtle": case "bird": return new Fx(mercy: -.02f, aggression: .02f);
+                case "turtle": case "bird": return Pts(-1f, false, true, false, true, false);
             }
             return new Fx();
         }
-        static bool HasSpare(string t) { return t == "spike" || t == "ghost" || t == "shade" || t == "turtle" || t == "bird"; }
-        static Fx SpareFx(string t)
+        static bool HasSpare(string t) { return t == "spike" || t == "dubjac" || t == "ghost" || t == "shade" || t == "turtle" || t == "bird"; }
+        Fx SpareFx(string t)
         {
-            if (t == "turtle" || t == "bird") return new Fx(mercy: .02f, aggression: -.02f);
-            return new Fx(mercy: .01f, aggression: -.01f);
+            if (t == "turtle" || t == "bird") return Pts(.3f + .2f * Mathf.Min(1f, G.critterSparedN / 15f), false, true, false, true, false);   // +0.3 → +0.5
+            return new Fx();
         }
         static bool Hostile(string t) { return t == "cactus" || t == "spike" || t == "ghost" || t == "dubjac" || t == "shade" || t == "star"; }
 
@@ -516,7 +546,7 @@ namespace Vitaluna
             else L.proj.Add(new Proj { k = "orb", x = cx + P.face * 12, y = P.y + 22, vx = P.face * 430, dmg = 2f * pw, life = 1.3f, pierce = 2 });
         }
 
-        void BreakStatue(Statue s) { s.broken = true; Burst(s.x + 20, s.row * K.T - 30, HC("#e6c690"), 14); Snd("kill"); }
+        void BreakStatue(Statue s) { s.broken = true; AddStat(Pts(-.5f * Mathf.Min(3f, 1f + .25f * G.statuesBroken++), true, false, false, false, false), s.x + 20, s.row * K.T - 80, "fx.statue"); Burst(s.x + 20, s.row * K.T - 30, HC("#e6c690"), 14); Snd("kill"); }
 
         void Dmg(Ent e, float d, bool count)
         {
@@ -533,6 +563,16 @@ namespace Vitaluna
             e.alive = false; G.kills++; dda.OnKill(); Snd("kill");
             Burst(e.x + e.w / 2, e.y + e.h / 2, e.type == "ghost" ? Color.white : e.type == "spike" ? HC("#8aa83a") : HC("#b04a3a"), 16);
             var f = KillFx(e.type);
+            if (e.type == "turtle" || e.type == "bird")
+            {   // tekrarlayan masum öldürme giderek daha çok puan kaybettirir (1x, 1.6x, 2.2x ... en çok 4x)
+                float pts = -1f - 2f * Mathf.Min(1f, G.critterKills / 5f); G.critterKills++;   // −1 → −3
+                f = Pts(pts, false, true, false, true, false);
+            }
+            else if (e.type != "cactus" && e.type != "star")
+            {   // sıradan düşman: −1.2 ile başlar, sık öldürdükçe −3'e kadar iner
+                float pts = -1.2f - 1.4f * Mathf.Min(1f, G.killsN / 30f); G.killsN++;
+                f = Pts(pts, false, true, false, true, false);
+            }
             AddStat(f, e.x + e.w / 2, e.y - 6, "fx.slain");
         }
 
@@ -549,7 +589,7 @@ namespace Vitaluna
         void Die(string cause)
         {
             if (st == St.Dead) return;
-            G.hp = 0; st = St.Dead; dlg = null; Snd("bad");
+            G.hp = 0; st = St.Dead; dlg = null; Snd("bad"); G.deaths++; ai.OnDeath();
             dda.OnDeath(cause, PmDict());
         }
 
@@ -583,6 +623,7 @@ namespace Vitaluna
             }
             G.time += dt; L.time += dt;
             dda.Tick(dt, G.hp);
+            ai.Tick(dt, dda.Level.damageTaken, dda.Level.deaths);
             UpdPlayer(dt);
             CommitCandidates();
             foreach (var e in L.ents) UpdEnt(e, dt);
@@ -607,22 +648,24 @@ namespace Vitaluna
                         if (it.type == "coin")
                         {
                             G.coins++; L.coinsHere++; Snd("coin"); Burst(it.x + 10, it.y + 10, HC("#ffd84a"), 6);
-                            if (L.coinsHere > 5) AddStat(new Fx(greed: .01f), it.x, it.y - 8, "fx.greedy");
+                            if (L.coinsHere > 5) AddStat(Pts(-.3f, false, false, false, false, true), it.x, it.y - 8, "fx.greedy");
                         }
-                        else { Snd("pick"); Burst(it.x + 10, it.y + 14, HC("#9fd8ff"), 8); AddStat(new Fx(morality: .01f), it.x, it.y - 8, "fx.tidy"); }
+                        else { Snd("pick"); Burst(it.x + 10, it.y + 14, HC("#9fd8ff"), 8); AddStat(Pts(.25f, true, false, false, false, false), it.x, it.y - 8, "fx.tidy"); }
                     }
-                    else if (it.type == "bottle" && !it.passed && pc > it.x + 60) { it.passed = true; AddStat(new Fx(morality: -.01f), it.x, it.y - 8, "fx.ignored"); }
+                    else if (it.type == "bottle" && !it.passed && pc > it.x + 60) { it.passed = true; }
                 }
                 else if (it.type == "letter")
                 {
-                    if (!it.passed && pc > it.x + 80) { it.passed = true; AddStat(new Fx(exploration: -.01f), it.x, it.y - 8, "fx.missed"); }
+                    if (!it.passed && pc > it.x + 80) { it.passed = true; AddStat(Pts(-.2f, false, false, true, false, false), it.x, it.y - 8, "fx.missed"); }
                     bool near = Mathf.Abs(pc - (it.x + it.w / 2f)) < 46 && Mathf.Abs((P.y + P.h) - (it.y + it.h)) < 80;
                     it.near = near;
                     if (near && Hit(Key.E))
                     {
-                        it.got = true; G.letters++; Snd("pick"); AddStat(new Fx(exploration: .01f), it.x, it.y - 8, "fx.curious");
+                        it.got = true; G.letters++; Snd("pick"); AddStat(Pts(.5f, false, false, true, false, false), it.x, it.y - 8, "fx.curious");
                         var d = new Dlg { name = Loc.T("n.letter"), narr = true, icon = "pix_letter", btn = Loc.T("btn.close") };
-                        d.pages.Add(Loc.T("letter." + it.idx)); Say(d);
+                        string lk = "letter." + it.idx, lak = Ai.KeyOf(new[] { lk }); var lov = ai.On ? ai.Get(lak) : null;
+                        if (ai.On && ai.Asked(lak)) Log("npc_use", J.Obj("key", lak, "used_llm", lov != null));
+                        d.pages.Add(lov != null ? lov[0] : Loc.T(lk)); Say(d);
                     }
                 }
             }
@@ -634,7 +677,7 @@ namespace Vitaluna
                 if (P.learnT <= 0)
                 {
                     P.frozen = 0; P.learnT = 0;
-                    AddStat(new Fx(exploration: .05f, morality: .05f, greed: -.05f, aggression: -.05f), pc, P.y, "fx.wise");
+                    AddStat(Pts(6f * G.learnMul, true, false, true, false, false), pc, P.y, "fx.wise");
                     G.power = 2; G.mage = "learn"; Snd("good"); Burst(pc, P.y + 20, HC("#c58cff"), 24);
                     var d = MkDlg(Loc.T("n.wizard"), new[] { "mage.d1", "mage.d2" }); d.portrait = Fr("mage"); d.fps = 5; Say(d);
                 }
@@ -642,7 +685,7 @@ namespace Vitaluna
             if (!L.cfg.prince)
             {
                 float gx = L.gateX + 64;
-                if (Mathf.Abs(pc - gx) < 30 && P.onGround) { st = St.Clear; G.clearT = 0; Snd("win"); }
+                if (Mathf.Abs(pc - gx) < 30 && P.onGround) { st = St.Clear; G.clearT = 0; Snd("win"); G.hpSum += G.hp; G.clears++; }
             }
             tauntCool -= dt;
             if (Hit(Key.Escape) || Hit(Key.P)) st = St.Pause;
@@ -715,7 +758,7 @@ namespace Vitaluna
             bool jh = Down(Key.Space) || Down(Key.UpArrow) || Down(Key.W);
             P.t += dt; P.cd -= dt; P.atk -= dt; if (P.inv > 0) P.inv -= dt; if (P.kb > 0) P.kb -= dt; if (P.drop > 0) P.drop -= dt;
             bool sprint = Down(Key.LeftShift) || Down(Key.RightShift);
-            float spd = (sprint ? 262f : 205f) * (G.nene ? .85f : 1f);
+            float spd = (sprint ? 262f : 205f) * (G.nene ? .6f : 1f);
             if (P.frozen > 0) { P.frozen -= dt; P.vx = 0; }
             else if (P.kb <= 0)
             {
@@ -767,12 +810,12 @@ namespace Vitaluna
             if (e.flash > 0) e.flash -= dt;
             if (!e.alive) return;
             e.t += dt;
-            float spm = dda.SpeedMul;
+            float spm = dda.SpeedMul * (G.nene ? 1.15f : 1f);   // teyze yanındayken düşmanlar da görece hızlı
             switch (e.type)
             {
                 case "spike":
                     {
-                        bool near = Mathf.Abs(pc - ec) < 180; e.angry = near; float sp = (near ? 100f : 56f) * spm;
+                        bool near = Mathf.Abs(pc - ec) < 180 * ai.SpikeSense; e.angry = near; float sp = (near ? 100f * ai.SpikeSpeed : 56f) * spm;
                         e.x += e.dir * sp * dt;
                         if (e.x < e.minX) { e.x = e.minX; e.dir = 1; }
                         if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.dir = -1; }
@@ -787,7 +830,7 @@ namespace Vitaluna
                     }
                 case "dubjac":
                     {
-                        if (!e.aggro && Mathf.Abs(pc - ec) < 340)
+                        if (!e.aggro && Mathf.Abs(pc - ec) < 340 * ai.ChaseRange)
                         {
                             int cnt = 0; foreach (var o in L.ents) if (o.type == "dubjac" && o.alive && o.aggro) cnt++;
                             if (cnt < 2) e.aggro = true;
@@ -797,7 +840,7 @@ namespace Vitaluna
                             float dir = Sg(pc - ec); if (dir == 0) dir = e.face; e.face = (int)dir;
                             float dy = Mathf.Abs((P.y + P.h) - (e.y + e.h));
                             bool near = Mathf.Abs(pc - ec) < 48 && dy < 54; e.near = near;
-                            if (near) { e.vx = 0; e.atkT += dt; } else { e.vx = dir * 135f * spm; e.atkT = 0; }
+                            if (near) { e.vx = 0; e.atkT += dt; } else { e.vx = dir * 135f * spm * ai.ChaseSpeed; e.atkT = 0; }
                             if (e.onGround && !near)
                             {
                                 int ahead = Mathf.FloorToInt((ec + dir * (e.w / 2f + 10)) / K.T);
@@ -812,11 +855,11 @@ namespace Vitaluna
                 case "shade":
                     {
                         e.face = pc > ec ? 1 : -1; e.cd -= dt;
-                        if (Mathf.Abs(pc - ec) < 430 && e.cd <= 0 && NearView(ec, 0))
+                        if (Mathf.Abs(pc - ec) < 430 * ai.ShadeRange && e.cd <= 0 && NearView(ec, 0))
                         {
                             float ox = ec, oy = e.y + 12, tx = pc, ty = P.y + P.h / 2f, dx = tx - ox, dy = ty - oy, ln = Mathf.Sqrt(dx * dx + dy * dy); if (ln < .001f) ln = 1;
                             L.orbs.Add(new Orb { x = ox, y = oy, vx = dx / ln * 150f, vy = dy / ln * 150f, life = 4.5f });
-                            e.cd = 3.2f * dda.CdMul; e.cast = .3f; Snd("wand");
+                            e.cd = 3.2f * dda.CdMul * ai.ShadeCd; e.cast = .3f; Snd("wand");
                         }
                         if (e.cast > 0) e.cast -= dt;
                         break;
@@ -855,7 +898,11 @@ namespace Vitaluna
             // bağışlama (yanından geçmek)
             if (e.alive && !e.passed && HasSpare(e.type) && (e.type != "bird" || e.active) && pc > ec + 34 && Mathf.Abs(pc - ec) < 600)
             {
-                e.passed = true; G.spared++; AddStat(SpareFx(e.type), ec, e.y - 8, "fx.spared");
+                e.passed = true; G.spared++;
+                Fx sf;
+                if (e.type == "turtle" || e.type == "bird") { sf = SpareFx(e.type); G.critterSparedN++; }
+                else { sf = Pts(1f + .8f * Mathf.Min(1f, G.sparedN / 20f), false, true, false, true, false); G.sparedN++; }   // +0.8 → +1.5
+                AddStat(sf, ec, e.y - 8, "fx.spared");
             }
             // temas
             if (e.alive && Hostile(e.type) && (e.type != "star" || e.state == "fall"))

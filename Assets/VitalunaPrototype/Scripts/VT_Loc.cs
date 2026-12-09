@@ -99,6 +99,17 @@ namespace Vitaluna
             A("end.beggar", "A Cup by the Gates", "Kapıdaki Küçük Bir Kâse");
             A("end.knight", "A Knight of the Kingdom", "Krallığın Şövalyesi");
             A("end.queen", "A Kingdom of Your Own", "Kendi Krallığın");
+            // ---- Mod B: final özeti yedek metinleri (dil modeli çalışmazsa)
+            A("end.wait", "The Prince is writing the last chapter...", "Prens son bölümü yazıyor...");
+            A("ep.wed.golden", "You rule beside the Prince for decades. Harvests are plentiful, borders are quiet, and the people sing your name in the squares.", "Yıllarca Prens'in yanında hüküm sürüyorsun. Hasatlar bol, sınırlar sessiz, halk meydanlarda adını söylüyor.");
+            A("ep.wed.steady", "The reign is decent and mostly calm. There are quarrels at court and lean winters, but the kingdom holds together.", "Hükümdarlık düzgün ve çoğunlukla sakin geçiyor. Sarayda tartışmalar, kıt kışlar var ama krallık ayakta kalıyor.");
+            A("ep.wed.troubled", "You win the Prince's hand, but ruling proves harder than winning. Ministers whisper, and the court never quite trusts you.", "Prens'in elini kazanıyorsun ama yönetmek kazanmaktan zor çıkıyor. Bakanlar fısıldaşıyor, saray sana hiç tam güvenmiyor.");
+            A("ep.wed.ruinous", "The wedding is magnificent. The reign is not. Unrest spreads, and one cold winter the crown becomes more burden than honour.", "Düğün muhteşem. Hükümdarlık değil. Huzursuzluk yayılıyor ve soğuk bir kışta taç, onurdan çok yüke dönüşüyor.");
+            A("ep.tag.aggressive", "Your quick temper follows you onto the throne.", "Çabuk öfkelenen mizacın seni tahta kadar takip ediyor.");
+            A("ep.tag.peaceful", "Your gentleness is remembered long after you.", "Yumuşak huyun, sen gittikten sonra da uzun süre anılıyor.");
+            A("ep.tag.greedy", "Your love of gold is never quite satisfied.", "Altına olan sevgin hiçbir zaman tam doymuyor.");
+            A("ep.tag.passive", "You wait for things to happen, and mostly, they happen without you.", "Olayların olmasını bekliyorsun ve çoğu şey sensiz oluyor.");
+            A("ep.tag.other", "In the end, you are simply yourself.", "Sonunda sadece kendin oluyorsun.");
             A("fate.beggar", "You have fewer than 5 coins. Without them, there is no road home. You settle by the palace gates, holding out a small cup. Every passing suitor stares at you.", "5'ten az altının var. Altın olmadan eve giden yol yok. Saray kapısının yanına yerleşip küçük bir kâse uzatıyorsun. Geçen her talip sana bakıyor.");
             A("fate.knight", "The Prince will not marry you, but he respects a person who finishes what they start. He hands you a sword and a title. You become a Knight of the Kingdom.", "Prens seninle evlenmeyecek ama başladığı işi bitiren birine saygı duyar. Sana bir kılıç ve bir unvan veriyor. Krallığın Şövalyesi oluyorsun.");
             A("fate.queen", "Your purse is heavy enough to buy an army. You found a kingdom of your own, name it, and send a very polite letter to Vitaluna. It begins: \"Dear Prince, I challenge you.\"", "Kesen bir orduyu satın alacak kadar ağır. Kendi krallığını kuruyor, adını koyuyor ve Vitaluna'ya çok kibar bir mektup gönderiyorsun. Şöyle başlıyor: \"Sevgili Prens, sana meydan okuyorum.\"");
@@ -230,6 +241,7 @@ namespace Vitaluna
 
             // ---------------------------------------------------------------- floating labels
             A("fx.slain", "Slain", "Öldürüldü");
+            A("fx.statue", "Broke a statue", "Heykel kırıldı");
             A("fx.spared", "Spared", "Bağışlandı");
             A("fx.greedy", "Greedy", "Açgözlü");
             A("fx.tidy", "Tidy", "Düzenli");
@@ -279,11 +291,11 @@ namespace Vitaluna
             A("az.btn", "...Noted", "...Not edildi");
             // nene
             A("nene.1", "Oh, dear... this bag is heavier than it looks, and my knees are lighter than they used to be.", "Ah, kızım... bu çanta göründüğünden ağır, dizlerim de eskisinden hafif.");
-            A("nene.2", "Would you walk with me a little way? I am slow, but I am good company. I'll even tell you what I know about the Prince.", "Benimle biraz yürür müsün? Yavaşım ama iyi bir yol arkadaşıyım. Prens hakkında bildiklerimi bile anlatırım.");
+            A("nene.2", "Walk with me a little way? Warning, dear: I am SLOW. You will move much slower while I am with you, the monsters will not wait, and the Prince does not like travellers who waste time.", "Benimle biraz yürür müsün? Uyarayım kızım: ben YAVAŞIM. Yanımdayken çok daha yavaş olacaksın, canavarlar beklemez ve Prens zaman kaybeden yolcuları sevmez.");
             A("nene.join", "Join her and lose time", "Ona katıl ve zaman kaybet");
             A("nene.no", "Tell her you are busy", "Meşgul olduğunu söyle");
             A("nene.j1", "Bless you, dear! Come along, then. Slowly, mind. Slowly.", "Allah razı olsun kızım! Hadi gel o zaman. Yavaş ama, yavaş.");
-            A("nene.j2", "[She walks with you for the rest of the level. You move a little slower while she is with you.]", "[Bölümün geri kalanında seninle yürüyor. Yanındayken biraz daha yavaş hareket edersin.]");
+            A("nene.j2", "[She walks with you for the rest of the level. You are MUCH slower and the monsters feel faster. Time lost will count with the Prince.]", "[Bölümün geri kalanında seninle yürüyor. Belirgin şekilde YAVAŞLADIN ve canavarlar daha hızlı hissettiriyor. Kaybedilen zaman Prens'in gözünde sayılır.]");
             A("nene.n1", "Oh. Of course. Everyone is busy these days... Off you go, dear.", "Ah. Tabii. Bugünlerde herkes meşgul... Git bakalım kızım.");
             // dress
             A("dress.1", "Look at yourself! Mud on your coat, mud on your boots, a twig in your hair. You cannot stand in front of a Prince like this.", "Kendine bak! Paltonda çamur, botlarında çamur, saçında bir dal. Prens'in karşısına böyle çıkamazsın.");
@@ -302,6 +314,7 @@ namespace Vitaluna
             A("pr.n2b", "But I have watched how you got here, and I am not convinced. Your road was too hard on the ones who could not fight back. I cannot accept you.", "Ama buraya nasıl geldiğini izledim ve ikna olmadım. Yolun, karşılık veremeyenlere çok sert geçti. Seni kabul edemem.");
             A("pr.n3a", "And frankly, the sound of your pockets worries me.", "Ve açıkçası cebindeki sesler beni endişelendiriyor.");
             A("pr.n3b", "I wish it were different.", "Keşke farklı olsaydı.");
+            A("pr.wdis", "I will be honest: I am not pleased with the choices you made on the road. I accept you, but I will be watching.", "Dürüst olayım: yolda verdiğin kararlardan memnun değilim. Seni kabul ediyorum ama seni izleyeceğim.");
             A("pr.w1", "You made it. Through every trial, every obstacle. I had almost stopped believing anyone would.", "Başardın. Her sınavı, her engeli aşarak. Birinin başaracağına neredeyse inancımı yitirmiştim.");
             A("pr.w2a", "They tell me you spared the weak along the way. A ruler needs that more than a sword.", "Bana yolda zayıfları bağışladığını söylediler. Bir hükümdarın buna kılıçtan daha çok ihtiyacı var.");
             A("pr.w2b", "You are fierce, I see. Sharp edges, sharp mind. A kingdom needs both a blade and a heart. Work on the heart.", "Sert birisin, görüyorum. Keskin kenarlar, keskin zihin. Bir krallığın hem kılıca hem kalbe ihtiyacı var. Kalbin üzerinde çalış.");

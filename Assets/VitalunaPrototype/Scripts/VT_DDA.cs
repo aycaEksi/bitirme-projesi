@@ -89,6 +89,7 @@ namespace Vitaluna
         MonoBehaviour host;
         public int Pending { get { return queue.Count; } }
         public bool Online;
+        public string Url { get { return url; } }
 
         // ---------------------------------------------------------------- kuyruk / ağ
         class Item { public string mode, session, json; }
@@ -191,7 +192,7 @@ namespace Vitaluna
         public void NewRun(char mode)
         {
             Mode = mode; Lvl = 0f; Attempt = 0;
-            Log("session_start", J.Obj("mode", mode.ToString(), "lang", Loc.Lang == 1 ? "tr" : "en", "build", Application.version, "pending", queue.Count));
+            Log("session_start", J.Obj("mode", mode.ToString(), "lang", Loc.Lang == 1 ? "tr" : "en", "build", "2.0", "pending", queue.Count));
         }
 
         public void BeginLevel(int lvl, float hp)

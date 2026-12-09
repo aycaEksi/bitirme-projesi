@@ -26,6 +26,7 @@ from pathlib import Path
 
 import numpy as np
 from flask import Flask, Response, jsonify, request
+import npc_llm
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -173,7 +174,7 @@ def synthetic_rows(n=90):
 # ------------------------------------------------------------------ api
 @app.get("/health")
 def health():
-    return jsonify(ok=True, model_rows=MODEL["n"], model_version=MODEL["version"], t=time.time())
+    return jsonify(ok=True, llm=len(npc_llm._cfg()), model_rows=MODEL["n"], model_version=MODEL["version"], t=time.time())
 
 
 @app.post("/api/predict")
@@ -222,6 +223,29 @@ def log():
     con.commit()
     con.close()
     return jsonify(ok=True, stored=n)
+
+
+@app.get("/api/benchmarks")
+def benchmarks():
+    """Diğer oyuncuların bitiş dakikası ve ölüm sayısı dağılımı (Prens'in başarı puanı için)."""
+    mins, deaths = [], []
+    for e in all_events("ending"):
+        d = e["data"]
+        if "deaths" in d and "minutes" in d:
+            try:
+                mins.append(round(float(d["minutes"]), 1)); deaths.append(int(d["deaths"]))
+            except Exception:
+                pass
+    return jsonify(n=len(mins), minutes=sorted(mins), deaths=sorted(deaths))
+
+
+@app.post("/api/npc/say")
+def npc_say():
+    d = request.get_json(force=True, silent=True) or {}
+    try:
+        return jsonify(npc_llm.say(d))
+    except Exception as ex:
+        return jsonify(source="fallback", reason=type(ex).__name__, ms=0)
 
 
 # ------------------------------------------------------------------ admin
@@ -283,7 +307,7 @@ def admin():
          "<h1>Vitaluna – Test Verileri</h1>",
          f"<p>Model: {MODEL['n']} eğitim satırı (sürüm {MODEL['version']}). "
          f"İndir: " + " · ".join(f"<a href='/api/export.csv?key={key}&type={t}'>{t}</a>" for t in
-                                  ["level_end", "window", "dda_change", "death", "level_start", "session_start", "ending"]) + "</p>",
+                                  ["level_end", "window", "dda_change", "death", "level_start", "session_start", "ending", "npc_say", "bandit"]) + "</p>",
          "<h2>Mod A (DDA kapalı) – Mod B (DDA açık)</h2>",
          "<table><tr><th>Mod</th><th>Bölüm kaydı</th><th>Tamamlanan</th><th>Ort. süre (sn)</th><th>Ölüm/bölüm</th>"
          "<th>Hasar/bölüm</th><th>İsabet %</th><th>Ort. pM</th><th>Ort. zorluk puanı (1-3)</th></tr>"]
