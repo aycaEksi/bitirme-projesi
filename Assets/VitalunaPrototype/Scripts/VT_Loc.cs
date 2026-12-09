@@ -314,6 +314,7 @@ namespace Vitaluna
             A("pr.n2b", "But I have watched how you got here, and I am not convinced. Your road was too hard on the ones who could not fight back. I cannot accept you.", "Ama buraya nasıl geldiğini izledim ve ikna olmadım. Yolun, karşılık veremeyenlere çok sert geçti. Seni kabul edemem.");
             A("pr.n3a", "And frankly, the sound of your pockets worries me.", "Ve açıkçası cebindeki sesler beni endişelendiriyor.");
             A("pr.n3b", "I wish it were different.", "Keşke farklı olsaydı.");
+            A("pr.think", "The Prince studies you in silence...", "Prens seni sessizce süzüyor...");
             A("pr.wdis", "I will be honest: I am not pleased with the choices you made on the road. I accept you, but I will be watching.", "Dürüst olayım: yolda verdiğin kararlardan memnun değilim. Seni kabul ediyorum ama seni izleyeceğim.");
             A("pr.w1", "You made it. Through every trial, every obstacle. I had almost stopped believing anyone would.", "Başardın. Her sınavı, her engeli aşarak. Birinin başaracağına neredeyse inancımı yitirmiştim.");
             A("pr.w2a", "They tell me you spared the weak along the way. A ruler needs that more than a sword.", "Bana yolda zayıfları bağışladığını söylediler. Bir hükümdarın buna kılıçtan daha çok ihtiyacı var.");

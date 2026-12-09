@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -392,9 +393,30 @@ namespace Vitaluna
 
         void StartEnding()
         {
-            float pm = PM(); bool late = G.time > K.LATE_SECONDS;
             Story story = ai.On ? BuildStory() : null;
-            if (story != null) PrefetchPrince(story);
+            if (story != null)
+            {   // Mod B: Prens'in cevabı henüz hazır değilse kısa süre bekle (en çok ~14 sn), sonra konuşmaya geç
+                PrefetchPrince(story);
+                string k = Ai.KeyOf(PrinceKeys(story));
+                if (ai.Get(k) == null && ai.Waiting(k))
+                {
+                    var w = MkDlg(Loc.T("n.prince"), new string[0]); w.pages.Add(Loc.T("pr.think")); w.btn = ""; w.portrait = Fr("prince"); w.fps = 4; w.age = -9999f;
+                    dlg = w; StartCoroutine(WaitPrince(k, story)); return;
+                }
+            }
+            StartEndingNow(story);
+        }
+
+        IEnumerator WaitPrince(string key, Story story)
+        {
+            float t = 0f;
+            while (ai.Waiting(key) && t < Ai.TIMEOUT + 1f) { t += Time.unscaledDeltaTime; yield return null; }
+            dlg = null; StartEndingNow(story);
+        }
+
+        void StartEndingNow(Story story)
+        {
+            float pm = PM(); bool late = G.time > K.LATE_SECONDS;
             Action<string> finish = kind =>
             {
                 st = St.End; dlg = null; G.endKind = kind; G.endT = 0; Snd(kind == "wed" ? "win" : "bad");
