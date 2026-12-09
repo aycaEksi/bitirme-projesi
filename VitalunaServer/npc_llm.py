@@ -94,7 +94,9 @@ def _clip(t, n):
 
 
 def _parse_pages(raw, pages, max_chars):
-    raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M).strip()
+    m = re.search(r'\[\s*"', raw)
+    if m and raw.rfind("]") > m.start():
+        raw = raw[m.start():raw.rfind("]") + 1]
     try:
         arr = json.loads(raw)
         if isinstance(arr, dict):
