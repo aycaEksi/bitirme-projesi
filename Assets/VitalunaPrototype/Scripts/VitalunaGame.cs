@@ -395,22 +395,26 @@ namespace Vitaluna
         {
             Story story = ai.On ? BuildStory() : null;
             if (story != null)
-            {   // Mod B: Prens'in cevabı henüz hazır değilse kısa süre bekle (en çok ~14 sn), sonra konuşmaya geç
+            {   // Mod B: Prens'in yapay zeka cevabı hazır olana kadar bekle (hazır metne düşmemek için en çok 3 deneme)
                 PrefetchPrince(story);
-                string k = Ai.KeyOf(PrinceKeys(story));
-                if (ai.Get(k) == null && ai.Waiting(k))
+                if (ai.Get(PrinceAiKey(story)) == null)
                 {
                     var w = MkDlg(Loc.T("n.prince"), new string[0]); w.pages.Add(Loc.T("pr.think")); w.btn = ""; w.portrait = Fr("prince"); w.fps = 4; w.age = -9999f;
-                    dlg = w; StartCoroutine(WaitPrince(k, story)); return;
+                    dlg = w; StartCoroutine(WaitPrince(story)); return;
                 }
             }
             StartEndingNow(story);
         }
 
-        IEnumerator WaitPrince(string key, Story story)
+        IEnumerator WaitPrince(Story story)
         {
-            float t = 0f;
-            while (ai.Waiting(key) && t < Ai.TIMEOUT + 1f) { t += Time.unscaledDeltaTime; yield return null; }
+            string key = PrinceAiKey(story);
+            for (int attempt = 0; attempt < 3 && ai.Get(key) == null; attempt++)
+            {
+                if (!ai.Waiting(key)) { ai.ForceRetry(key); PrefetchPrince(story); }
+                float t = 0f; while (ai.Waiting(key) && t < Ai.TIMEOUT + 2f) { t += Time.unscaledDeltaTime; yield return null; }
+                if (ai.Get(key) == null) yield return new WaitForSecondsRealtime(3f);
+            }
             dlg = null; StartEndingNow(story);
         }
 
@@ -438,7 +442,7 @@ namespace Vitaluna
                 if (story != null) keys.AddRange(PrinceKeys(story));
                 else if (late) { keys.Add("pr.late1"); keys.Add("pr.late2"); keys.Add("pr.late3"); }
                 else { keys.Add("pr.n1"); keys.Add(pm < .4f ? "pr.n2a" : "pr.n2b"); keys.Add(S[4] > .6f ? "pr.n3a" : "pr.n3b"); }
-                var d = MkDlg(Loc.T("n.prince"), keys.ToArray());
+                var d = story != null ? PrinceDialog(story, keys.ToArray()) : MkDlg(Loc.T("n.prince"), keys.ToArray());
                 d.portrait = Fr("prince"); d.fps = 4;
                 d.choices = new List<DlgChoice> { new DlgChoice { label = Loc.T("pr.accept"), go = fate } };
                 Say(d);
@@ -447,7 +451,7 @@ namespace Vitaluna
             {
                 var keys = new List<string> { "pr.w1", S[1] > .6f ? "pr.w2a" : S[3] > .6f ? "pr.w2b" : "pr.w2c", G.dress ? "pr.w3a" : "pr.w3b", "pr.w4" };
                 if (story != null) { keys.Clear(); keys.AddRange(PrinceKeys(story)); }
-                var d = MkDlg(Loc.T("n.prince"), keys.ToArray());
+                var d = story != null ? PrinceDialog(story, keys.ToArray()) : MkDlg(Loc.T("n.prince"), keys.ToArray());
                 d.portrait = Fr("prince"); d.fps = 4;
                 d.done = () => finish("wed");
                 Say(d);

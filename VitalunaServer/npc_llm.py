@@ -27,7 +27,7 @@ STYLE = {
 WORLD = (
     "World: Vitaluna, a gentle dark-fairytale platformer. The player is Luna, a small traveler crossing ten moonlit levels "
     "toward a Prince's palace. Tone: warm, witty, slightly melancholic. Never mention game mechanics, numbers, percentages, "
-    "'pM', scores, models or AI. Never break character. Output ONLY the requested text."
+    "'pM', scores, models or AI. Never break character. Never mention anything the facts mark as 'never met'. Output ONLY the requested text."
 )
 
 PERSONA = {
@@ -101,7 +101,7 @@ def _clip(t, n):
     return (cut[:m + 1] if m > n * 0.5 else cut.rstrip(" ,;") + "…").strip()
 
 
-def _parse_pages(raw, pages, max_chars):
+def _parse_pages(raw, pages, max_chars, flexible=False):
     if re.search(r'\[\s*\\"', raw):          # model bazen ["..."] yerine [\"...\"] döndürür
         raw = raw.replace('\\"', '"')
     m = re.search(r'\[\s*"', raw)
@@ -114,7 +114,8 @@ def _parse_pages(raw, pages, max_chars):
         arr = [str(x) for x in arr]
     except Exception:
         return None
-    if len(arr) != pages or any(len(x.strip()) < 8 for x in arr):
+    ok_len = (4 <= len(arr) <= 8) if flexible else (len(arr) == pages)
+    if not ok_len or any(len(x.strip()) < 8 for x in arr):
         return None
     return [_clip(x, max_chars) for x in arr]
 
@@ -124,7 +125,7 @@ def say(d):
     t0 = time.time()
     npc = str(d.get("npc", "letter"))[:12]
     lang = "tr" if d.get("lang") == "tr" else "en"
-    pages = max(1, min(int(d.get("pages", 1)), 4))
+    pages = max(1, min(int(d.get("pages", 1)), 8))
     max_chars = max(60, min(int(d.get("max_chars", 220)), 700))
     facts = d.get("facts") or {}
     hint = str(d.get("hint", ""))[:400]
@@ -162,7 +163,7 @@ def say(d):
                 out = {"text": _clip(raw, max_chars)}
                 ok = len(out["text"]) >= 10
             else:
-                pg = _parse_pages(raw, pages, max_chars)
+                pg = _parse_pages(raw, pages, max_chars, flexible=(npc == "princesay"))
                 out = {"pages": pg}
                 ok = pg is not None
             if not ok:

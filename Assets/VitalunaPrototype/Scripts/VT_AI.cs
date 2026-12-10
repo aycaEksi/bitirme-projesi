@@ -53,13 +53,19 @@ namespace Vitaluna
         {
             if (!On || Asked(key)) return;
             float now = Time.realtimeSinceStartup;
-            if (now < coolUntil) return;                                            // kota (429) sonrası kısa süre dinlen
-            float fa; if (failedAt.TryGetValue(key, out fa) && now - fa < 90f) return;   // yakın zamanda başarısız oldu, tekrar yağdırma
+            float fa;
+            if (!urgent)
+            {
+                if (now < coolUntil) return;                                                    // kota (429) sonrası kısa süre dinlen
+                if (failedAt.TryGetValue(key, out fa) && now - fa < 90f) return;                // yakın zamanda başarısız oldu, tekrar yağdırma
+            }
             pend.Add(key);
             var j = new Job { key = key, npc = npc, pages = pages, maxChars = maxChars, facts = factsJson, hint = hint, split = split };
             if (urgent) queue.Insert(0, j); else queue.Add(j);
             Pump();
         }
+
+        public void ForceRetry(string key) { failedAt.Remove(key); }
 
         void Pump()
         {
@@ -91,7 +97,7 @@ namespace Vitaluna
                     if (r.source == "llm")
                     {
                         if (pages == 1 && !string.IsNullOrEmpty(r.text)) got = new[] { r.text };
-                        else if (r.pages != null && r.pages.Length == pages) got = r.pages;
+                        else if (r.pages != null && (r.pages.Length == pages || (npc == "princesay" && r.pages.Length >= 4 && r.pages.Length <= 8))) got = r.pages;
                     }
                 }
                 catch (Exception) { reason = "parse"; }

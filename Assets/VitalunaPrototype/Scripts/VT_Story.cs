@@ -171,6 +171,19 @@ namespace Vitaluna
 
         public string LetterKey(string letterKey) { return Ai.KeyOf(new[] { letterKey }) + "@" + G.lvl; }
 
+        string PrinceAiKey(Story s) { return Ai.KeyOf(PrinceKeys(s)) + "#ai6"; }
+
+        // Prens konuşması: yapay zeka sayfaları varsa onlar (4–8 sayfa), yoksa hazır metin
+        Dlg PrinceDialog(Story s, string[] keys)
+        {
+            var ov = ai.Get(PrinceAiKey(s));
+            Log("npc_use", J.Obj("key", PrinceAiKey(s), "used_llm", ov != null));
+            if (ov == null) return MkDlg(Loc.T("n.prince"), keys);
+            var d = new Dlg { name = Loc.T("n.prince"), btn = Loc.T("btn.continue") };
+            foreach (var pg in ov) d.pages.Add(pg);
+            return d;
+        }
+
         string EpKey(Story s) { return (Loc.Lang == 1 ? "tr|ep|" : "en|ep|") + s.Key(); }
 
         void PrefetchPrince(Story s)
@@ -178,10 +191,12 @@ namespace Vitaluna
             if (!ai.On) return;
             var keys = PrinceKeys(s);
             string facts = J.Obj("outcome", s.wed ? "will marry Luna" : "will not marry Luna", "traits", TraitsJson(s.labels), "kindness", Tier3(s.pm), "style", Tier3(s.success),
-                                 "wearing_stolen_dress", G.dress, "arrived_very_late", s.late, "walked_with_slow_old_woman", G.neneTimes > 0, "wizard_choice", ChoiceText("mage", G.mageAns), "old_woman_choice", ChoiceText("nene", G.neneAns), "dress_choice", ChoiceText("dress", G.dressAns));
-            ai.Request(Ai.KeyOf(keys), "princesay", keys.Length, 200, facts,
-                "The Prince speaks to Luna in his own voice: he comments on how she travelled (her traits and her choices about the wizard, the old woman and the dress), then " + (s.wed ? (s.disapprove ? "reluctantly accepts, openly stating that he is NOT satisfied with her moral choices (be specific about the choices in the facts)" : "proposes") : "gently declines") +
-                ". Keep the beats of the base text. Base text (" + keys.Length + " pages, separated by ||): " + BasePages(keys), true);
+                                 "wearing_stolen_dress", G.dress, "arrived_very_late", s.late, "walked_with_slow_old_woman", G.neneTimes > 0, "wizard_choice", ChoiceText("mage", G.mageAns), "old_woman_choice", ChoiceText("nene", G.neneAns), "dress_choice", ChoiceText("dress", G.dressAns),
+                                 "killed_innocent_creatures", G.critterKills);
+            ai.Request(PrinceAiKey(s), "princesay", 6, 200, facts,
+                "The Prince speaks to Luna in his own voice over exactly 6 consecutive pages (each at most 200 characters), like a real conversation: he greets her, comments on how she travelled (her traits, kills and mercy, speed and deaths), comments on her three moral choices (wizard / old woman / dress) exactly as stated in the facts (never invent a choice, never mention a choice marked 'never met'), then " +
+                (s.wed ? (s.disapprove ? "reluctantly accepts, openly stating that he is NOT satisfied with her moral choices (be specific)" : "proposes marriage warmly") : "gently but clearly declines to marry her") +
+                " on the last pages. Keep the spirit of these base beats: " + BasePages(keys), true);
             PrefetchEpilogue(s);
         }
 
@@ -207,9 +222,13 @@ namespace Vitaluna
         IEnumerator EpilogueRoutine(Story s)
         {
             string key = EpKey(s);
-            if (!ai.Asked(key)) PrefetchEpilogue(s);
-            G.endWait = true; float t = 0f;
-            while (ai.Waiting(key) && t < Ai.TIMEOUT + 1f) { t += Time.unscaledDeltaTime; yield return null; }
+            G.endWait = true;
+            for (int attempt = 0; attempt < 3 && ai.Get(key) == null; attempt++)
+            {
+                if (!ai.Waiting(key)) { ai.ForceRetry(key); PrefetchEpilogue(s); }
+                float t = 0f; while (ai.Waiting(key) && t < Ai.TIMEOUT + 2f) { t += Time.unscaledDeltaTime; yield return null; }
+                if (ai.Get(key) == null) yield return new WaitForSecondsRealtime(3f);
+            }
             var got = ai.Get(key);
             G.endTxt = got != null ? got[0] : CannedEpilogue(s);
             G.endWait = false;
